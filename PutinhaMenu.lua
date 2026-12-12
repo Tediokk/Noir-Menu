@@ -3473,38 +3473,77 @@ do
       pcall(function() f6_3:Destroy() end)
     end
     local function f32()
-      local RawValue_2 = rawget(_G, "writefile") or writefile
-      local RawValue_3 = rawget(_G, "readfile") or readfile
-      local RawValue_4 = rawget(_G, "listfiles") or listfiles
-      local RawValue_5 = rawget(_G, "isfile") or isfile
-      local RawValue_6 = rawget(_G, "isfolder") or isfolder
-      local RawValue_7 = rawget(_G, "makefolder") or makefolder
-      local RawValue_8 = rawget(_G, "delfile") or delfile
-      if type(RawValue_2) ~= "function" or type(RawValue_3) ~= "function" or type(RawValue_4) ~= "function" then
+      local w = rawget(_G, "writefile") or writefile
+      local r = rawget(_G, "readfile") or readfile
+      if type(w) ~= "function" or type(r) ~= "function" then
         return nil
       end
+      local l = rawget(_G, "listfiles") or listfiles
+      local ex = rawget(_G, "isfile") or isfile
+      local fo = rawget(_G, "isfolder") or isfolder
+      local mk = rawget(_G, "makefolder") or makefolder
+      local rm = rawget(_G, "delfile") or delfile
       return {
-        write = RawValue_2,
-        read = RawValue_3,
-        list = RawValue_4,
-        exists = RawValue_5,
-        folder = RawValue_6,
-        mkdir = RawValue_7,
-        remove = RawValue_8,
+        write = w,
+        read = r,
+        list = type(l) == "function" and l or nil,
+        exists = type(ex) == "function" and ex or nil,
+        folder = type(fo) == "function" and fo or nil,
+        mkdir = type(mk) == "function" and mk or nil,
+        remove = type(rm) == "function" and rm or nil,
       }
     end
     function v30:SetConfigFolder(p108)
       v35 = p108
     end
     local function f33(p109)
-      if p109.folder and p109.mkdir then
-        if not p109.folder(v35) then
-          p109.mkdir(v35)
+      if not p109.mkdir then return end
+      for _, d in ipairs({ v35, v35 .. "/configs" }) do
+        local has = false
+        if p109.folder then
+          local ok, r = pcall(p109.folder, d)
+          has = ok and r and true or false
         end
-        if not p109.folder(v35 .. "/configs") then
-          p109.mkdir(v35 .. "/configs")
+        if not has then pcall(p109.mkdir, d) end
+      end
+    end
+    local function cleanName(n)
+      n = tostring(n or "")
+      n = n:gsub("[%c\\/:*?\"<>|]", "")
+      n = n:gsub("^%s+", ""):gsub("%s+$", "")
+      return n:sub(1, 40)
+    end
+    -- indice de configs: fallback pra executors sem listfiles
+    local function idxRead(fs)
+      local out, seen = {}, {}
+      local ok, raw = pcall(fs.read, v35 .. "/configs.idx")
+      if ok and type(raw) == "string" then
+        for name in string.gmatch(raw, "[^\r\n]+") do
+          if not seen[name] then
+            seen[name] = true
+            out[#out + 1] = name
+          end
         end
       end
+      return out
+    end
+    local function idxWrite(fs, names)
+      pcall(fs.write, v35 .. "/configs.idx", table.concat(names, "\n"))
+    end
+    local function idxAdd(fs, name)
+      local t = idxRead(fs)
+      for _, n in ipairs(t) do
+        if n == name then return end
+      end
+      t[#t + 1] = name
+      idxWrite(fs, t)
+    end
+    local function idxRemove(fs, name)
+      local o = {}
+      for _, n in ipairs(idxRead(fs)) do
+        if n ~= name then o[#o + 1] = n end
+      end
+      idxWrite(fs, o)
     end
     local function f34()
       local v152 = { toggles = {}, options = {} }
@@ -3522,87 +3561,95 @@ do
     end
     local function f35(p110)
       local P = _G.PUTINHA
-      for n, v in pairs(type(p110.floatpos) == "table" and P and P.FloatPos and p110.floatpos or {}) do
-        if type(v) == "table" and tonumber(v[1]) and tonumber(v[2]) then
-          local x, y = math.clamp(tonumber(v[1]), 0, 1), math.clamp(tonumber(v[2]), 0, 1)
-          P.FloatPos[n] = { x, y }
-          if P.FloatBtns[n] then P.FloatBtns[n].setPos(x, y) end
+      if type(p110.floatpos) == "table" and P and P.FloatPos then
+        for n, v in pairs(p110.floatpos) do
+          pcall(function()
+            if type(v) == "table" and tonumber(v[1]) and tonumber(v[2]) then
+              local x, y = math.clamp(tonumber(v[1]), 0, 1), math.clamp(tonumber(v[2]), 0, 1)
+              P.FloatPos[n] = { x, y }
+              if P.FloatBtns and P.FloatBtns[n] then P.FloatBtns[n].setPos(x, y) end
+            end
+          end)
         end
       end
-      for key5, value28 in pairs(p110.toggles or {}) do
-        local Toggles = v30.Toggles[key5]
-        if Toggles then
-          Toggles:SetValue(value28)
-        end
+      -- pcall por chave: um valor ruim nao derruba o resto do load
+      for k, val in pairs(p110.toggles or {}) do
+        local el = v30.Toggles[k]
+        if el then pcall(el.SetValue, el, val) end
       end
-      for key6, value29 in pairs(p110.options or {}) do
-        local Options = v30.Options[key6]
-        if Options and Options.SetValue then
-          Options:SetValue(value29)
-        end
+      for k, val in pairs(p110.options or {}) do
+        local el = v30.Options[k]
+        if el and el.SetValue then pcall(el.SetValue, el, val) end
       end
     end
     function v30:SaveConfig(p111)
-      local f32_2 = f32()
-      if not f32_2 or not p111 or p111 == "" then
-        return false
-      else
-        f33(f32_2)
-        local v156, v157 = pcall(httpService.JSONEncode, httpService, v30.SaveData())
-        if not v156 then
-          return false
-        end
-        return pcall(f32_2.write, v35 .. "/configs/" .. p111 .. ".json", v157)
+      local fs = f32()
+      if not fs then return false, "nofs" end
+      local name = cleanName(p111)
+      if name == "" then return false, "noname" end
+      f33(fs)
+      local okE, enc = pcall(httpService.JSONEncode, httpService, v30.SaveData())
+      if not okE or type(enc) ~= "string" then return false, "encode" end
+      local path = v35 .. "/configs/" .. name .. ".json"
+      local okW = pcall(fs.write, path, enc)
+      if not okW then
+        f33(fs)
+        okW = pcall(fs.write, path, enc)
       end
+      if not okW then return false, "write" end
+      local okR, back = pcall(fs.read, path)
+      if not okR or back ~= enc then return false, "verify" end
+      idxAdd(fs, name)
+      return true, name
     end
     function v30:LoadConfig(p112)
-      local f32_3 = f32()
-      if not f32_3 or not p112 or p112 == "" then
-        return false
-      else
-        local v159, v160 = pcall(f32_3.read, v35 .. "/configs/" .. p112 .. ".json")
-        if not v159 or type(v160) ~= "string" then
-          return false
-        else
-          local v161, v162 = pcall(httpService.JSONDecode, httpService, v160)
-          if not v161 or type(v162) ~= "table" then
-            return false
-          end
-          f35(v30.ManualFilter(v162))
-          return true
-        end
-      end
+      local fs = f32()
+      local name = cleanName(p112)
+      if not fs or name == "" then return false end
+      local ok, raw = pcall(fs.read, v35 .. "/configs/" .. name .. ".json")
+      if not ok or type(raw) ~= "string" or raw == "" then return false end
+      local ok2, data = pcall(httpService.JSONDecode, httpService, raw)
+      if not ok2 or type(data) ~= "table" then return false end
+      f35(v30.ManualFilter(data))
+      return true
     end
     function v30:ListConfigs()
-      local v163 = {}
-      local f32_4 = f32()
-      if not f32_4 then
-        return v163
-      else
-        f33(f32_4)
-        local v165, v166 = pcall(f32_4.list, v35 .. "/configs")
-        if not v165 or type(v166) ~= "table" then
-          return v163
-        end
-        for index23, value30 in ipairs(v166) do
-          local StringMatch = string.match(value30, "([^/\\]+)%.json$")
-          if StringMatch then
-            table.insert(v163, StringMatch)
+      local out = {}
+      local fs = f32()
+      if not fs then return out end
+      f33(fs)
+      if fs.list then
+        local ok, files = pcall(fs.list, v35 .. "/configs")
+        if ok and type(files) == "table" then
+          local seen = {}
+          for _, f in ipairs(files) do
+            local n = type(f) == "string" and string.match(f, "([^/\\]+)%.json$")
+            if n and not seen[n] then
+              seen[n] = true
+              out[#out + 1] = n
+            end
           end
+          table.sort(out)
+          if #out > 0 then return out end
         end
-        return v163
       end
+      for _, n in ipairs(idxRead(fs)) do
+        local has = true
+        if fs.exists then
+          local o, r = pcall(fs.exists, v35 .. "/configs/" .. n .. ".json")
+          has = o and r and true or false
+        end
+        if has then out[#out + 1] = n end
+      end
+      return out
     end
     function v30:LoadAutoloadConfig()
-      local f32_5 = f32()
-      if not f32_5 then
-        return
-      else
-        local v169, v170 = pcall(f32_5.read, v35 .. "/autoload.txt")
-        if v169 and type(v170) == "string" and v170 ~= "" then
-          v30:LoadConfig(v170)
-        end
-        return
+      local fs = f32()
+      if not fs then return end
+      local ok, name = pcall(fs.read, v35 .. "/autoload.txt")
+      if ok and type(name) == "string" then
+        name = cleanName(name)
+        if name ~= "" then v30:LoadConfig(name) end
       end
     end
     function v30:LoadAutosave()
@@ -3655,11 +3702,25 @@ do
       if not fs then return end
       v30.AutosaveStarted = true
       f33(fs)
+      local path = v35 .. "/autosave.json"
       local persist = v30.AutoFilter(f34())
       local seen = v30.AutoFilter(f34())
+      -- semeia com o que ja estava salvo: chave que nao existe agora nao e apagada do arquivo
+      do
+        local ok, raw = pcall(fs.read, path)
+        if ok and type(raw) == "string" and raw ~= "" then
+          local ok2, data = pcall(httpService.JSONDecode, httpService, raw)
+          if ok2 and type(data) == "table" then
+            local old = v30.AutoFilter(data)
+            for _, sec in ipairs({ "toggles", "options" }) do
+              for k, v in pairs(old[sec]) do
+                if persist[sec][k] == nil then persist[sec][k] = v end
+              end
+            end
+          end
+        end
+      end
       local last
-      local ok0, enc0 = pcall(httpService.JSONEncode, httpService, persist)
-      if ok0 then last = enc0 end
       local function step()
         if v30.Unloaded then return end
         local cur = v30.AutoFilter(f34())
@@ -3670,14 +3731,17 @@ do
         end
         seen = cur
         local ok, enc = pcall(httpService.JSONEncode, httpService, persist)
-        if ok and enc ~= last then
-          if pcall(fs.write, v35 .. "/autosave.json", enc) then
-            last = enc
-          end
+        if not ok or enc == last then return end
+        local w = pcall(fs.write, path, enc)
+        if not w then
+          f33(fs)
+          w = pcall(fs.write, path, enc)
         end
+        if w then last = enc end
       end
       v30.AutosaveStep = step
       task.spawn(function()
+        pcall(step)
         while not v30.Unloaded do
           task.wait(1)
           if v30.Unloaded then break end
@@ -3687,93 +3751,107 @@ do
     end
     function v30:BuildConfigSection(p113)
       local AddRightGroupbox = p113:AddRightGroupbox("Configuration")
-      local f32_6 = f32()
+      local fs = f32()
       local addInput, addDropdown, addLabel
-      if not f32_6 then
-        AddRightGroupbox:AddLabel("This executor has no file API, configs are off", true)
-        return AddRightGroupbox
-      else
-        local function setAuto(n)
-          pcall(f32_6.write, v35 .. "/autoload.txt", n)
-          addLabel:SetText("Autoload: " .. n)
-        end
-        addInput = AddRightGroupbox:AddInput("ConfigName", {
-          Default = "",
-          Text = "Config name",
-          Placeholder = "default",
-        })
-        addDropdown = AddRightGroupbox:AddDropdown("ConfigList", {
-          Values = v30:ListConfigs(),
-          Default = nil,
-          Text = "Saved configs",
-        })
-        AddRightGroupbox:AddButton({
-          Text = "Create",
-          Func = function()
-            if v30:SaveConfig(addInput.Value) then
-              setAuto(addInput.Value)
-              addDropdown:SetValues(v30:ListConfigs())
-              v30:Notify("Saved config " .. addInput.Value)
-            else
-              v30:Notify("Digite um nome para a config")
-            end
-          end,
-        })
-        AddRightGroupbox:AddButton({
-          Text = "Load",
-          Func = function()
-            if addDropdown.Value and v30:LoadConfig(addDropdown.Value) then
-              v30:Notify("Loaded config " .. addDropdown.Value)
-            end
-          end,
-        })
-        AddRightGroupbox:AddButton({
-          Text = "Overwrite",
-          Func = function()
-            if addDropdown.Value and v30:SaveConfig(addDropdown.Value) then
-              setAuto(addDropdown.Value)
-              v30:Notify("Overwrote config " .. addDropdown.Value)
-            end
-          end,
-        })
-        AddRightGroupbox:AddButton({
-          Text = "Delete",
-          Func = function()
-            if addDropdown.Value and f32_6.remove then
-              pcall(f32_6.remove, v35 .. "/configs/" .. addDropdown.Value .. ".json")
-              addDropdown:SetValues(v30:ListConfigs())
-              addDropdown:SetValue(nil, true)
-              v30:Notify("Deleted config")
-            end
-          end,
-        })
-        AddRightGroupbox:AddButton({
-          Text = "Refresh list",
-          Func = function() addDropdown:SetValues(v30:ListConfigs()) end,
-        })
-        addLabel = AddRightGroupbox:AddLabel("Autoload: none", true)
-        AddRightGroupbox:AddButton({
-          Text = "Set as autoload",
-          Func = function()
-            if addDropdown.Value then
-              pcall(f32_6.write, v35 .. "/autoload.txt", addDropdown.Value)
-              addLabel:SetText("Autoload: " .. addDropdown.Value)
-            end
-          end,
-        })
-        AddRightGroupbox:AddButton({
-          Text = "Clear autoload",
-          Func = function()
-            pcall(f32_6.write, v35 .. "/autoload.txt", "")
-            addLabel:SetText("Autoload: none")
-          end,
-        })
-        local v172, v173 = pcall(f32_6.read, v35 .. "/autoload.txt")
-        if v172 and type(v173) == "string" and v173 ~= "" then
-          addLabel:SetText("Autoload: " .. v173)
-        end
+      if not fs then
+        AddRightGroupbox:AddLabel("This executor has no file API (writefile/readfile), saves are off", true)
         return AddRightGroupbox
       end
+      local function setAuto(n)
+        pcall(fs.write, v35 .. "/autoload.txt", n)
+        addLabel:SetText("Autoload: " .. (n ~= "" and n or "none"))
+      end
+      local function refresh(sel)
+        addDropdown:SetValues(v30:ListConfigs())
+        if sel then addDropdown:SetValue(sel, true) end
+      end
+      local function saveAs(name, verb)
+        local ok, res = v30:SaveConfig(name)
+        if ok then
+          setAuto(res)
+          refresh(res)
+          v30:Notify(verb .. " config " .. res)
+        elseif res == "noname" then
+          v30:Notify("Digite um nome para a config")
+        else
+          v30:Notify("Falha ao salvar a config (" .. tostring(res) .. ")")
+        end
+      end
+      addInput = AddRightGroupbox:AddInput("ConfigName", {
+        Default = "",
+        Text = "Config name",
+        Placeholder = "default",
+      })
+      addDropdown = AddRightGroupbox:AddDropdown("ConfigList", {
+        Values = v30:ListConfigs(),
+        Default = nil,
+        Text = "Saved configs",
+      })
+      AddRightGroupbox:AddButton({
+        Text = "Create",
+        Func = function() saveAs(addInput.Value, "Saved") end,
+      })
+      AddRightGroupbox:AddButton({
+        Text = "Load",
+        Func = function()
+          local n = addDropdown.Value
+          if not n then v30:Notify("Selecione uma config") return end
+          if v30:LoadConfig(n) then
+            v30:Notify("Loaded config " .. n)
+          else
+            v30:Notify("Falha ao carregar " .. n)
+          end
+        end,
+      })
+      AddRightGroupbox:AddButton({
+        Text = "Overwrite",
+        Func = function()
+          local n = addDropdown.Value
+          if not n then v30:Notify("Selecione uma config") return end
+          saveAs(n, "Overwrote")
+        end,
+      })
+      AddRightGroupbox:AddButton({
+        Text = "Delete",
+        Func = function()
+          local n = addDropdown.Value
+          if not n then v30:Notify("Selecione uma config") return end
+          if not fs.remove then v30:Notify("Executor sem delfile") return end
+          pcall(fs.remove, v35 .. "/configs/" .. n .. ".json")
+          idxRemove(fs, n)
+          local okA, cur = pcall(fs.read, v35 .. "/autoload.txt")
+          if okA and type(cur) == "string" and cleanName(cur) == n then setAuto("") end
+          refresh()
+          addDropdown:SetValue(nil, true)
+          v30:Notify("Deleted config")
+        end,
+      })
+      AddRightGroupbox:AddButton({
+        Text = "Refresh list",
+        Func = function() refresh() end,
+      })
+      addLabel = AddRightGroupbox:AddLabel("Autoload: none", true)
+      AddRightGroupbox:AddButton({
+        Text = "Set as autoload",
+        Func = function()
+          local n = addDropdown.Value
+          if n then
+            setAuto(n)
+            v30:Notify("Autoload: " .. n)
+          else
+            v30:Notify("Selecione uma config")
+          end
+        end,
+      })
+      AddRightGroupbox:AddButton({
+        Text = "Clear autoload",
+        Func = function() setAuto("") end,
+      })
+      local okA, cur = pcall(fs.read, v35 .. "/autoload.txt")
+      if okA and type(cur) == "string" and cleanName(cur) ~= "" then
+        addLabel:SetText("Autoload: " .. cleanName(cur))
+      end
+      return AddRightGroupbox
     end
     return v30
   end
@@ -7788,11 +7866,15 @@ local function f118()
     end
   end)()
 end
-local qualityLevel, savedQualityLevel, antiLagConn
+local qualityLevel, savedQualityLevel, antiLagConn, antiLagPump
 local function f119()
   if antiLagConn then
     antiLagConn:Disconnect()
     antiLagConn = nil
+  end
+  if antiLagPump then
+    antiLagPump:Disconnect()
+    antiLagPump = nil
   end
   for key19, value99 in pairs(v231) do
     for key20, value100 in pairs(value99) do
@@ -7811,8 +7893,9 @@ local function f119()
   end
 end
 local function f120()
+  local function readProp(o, p) return o[p] end
   local function f121(p210, p211)
-    local v540, v541 = pcall(function() return p210[p211] end)
+    local v540, v541 = pcall(readProp, p210, p211)
     if v540 then
       return v541
     end
@@ -7843,6 +7926,10 @@ local function f120()
   end
   local function f124(p217, p218, p219)
     if not p217 then
+      return
+    end
+    local rec = v231[p217]
+    if rec and rec[p218] ~= nil then
       return
     end
     if not f123(p217, p218) then
@@ -7935,11 +8022,33 @@ local function f120()
   f129()
   f127()
   f128()
-  for index88, value102 in ipairs(workspace:GetDescendants()) do
-    f126(value102)
-  end
   if antiLagConn then antiLagConn:Disconnect() end
-  antiLagConn = workspace.DescendantAdded:Connect(function(descendant6) f126(descendant6) end)
+  if antiLagPump then antiLagPump:Disconnect() end
+  -- fila processada por Heartbeat com orcamento de tempo: nao trava o frame
+  local queue = workspace:GetDescendants()
+  local head, tail = 1, #queue
+  antiLagConn = workspace.DescendantAdded:Connect(function(descendant6)
+    tail = tail + 1
+    queue[tail] = descendant6
+  end)
+  local BUDGET = 0.006 -- segundos por frame (sobe pra acabar mais rapido, desce pra travar menos)
+  antiLagPump = game:GetService("RunService").Heartbeat:Connect(function()
+    if head > tail then
+      if tail > 0 then
+        queue, head, tail = {}, 1, 0
+      end
+      return
+    end
+    local t0, n = os.clock(), 0
+    while head <= tail do
+      local inst = queue[head]
+      queue[head] = nil
+      head = head + 1
+      if inst and inst.Parent then pcall(f126, inst) end
+      n = n + 1
+      if n % 25 == 0 and os.clock() - t0 > BUDGET then break end
+    end
+  end)
 end
 local function f130()
   coroutine.wrap(function()
@@ -8407,6 +8516,8 @@ do
       { "*", "Hooks do jogo agora usam newcclosure para ficarem mais discretos." },
       { "~", "Corrigido: GUI escondido nao voltava ao reexibir apos ser removido do PlayerGui." },
       { "*", "Checagem de status do script isolada em bloco proprio." },
+      { "*", "Anti Lag otimizado: aplica aos poucos a cada frame em vez de travar a tela, e objetos novos entram na mesma fila." },
+      { "~", "Corrigidos os bugs do save manual e do save automatico (configs, autoload e autosave)." },
     } },
     { v = "v1.8", date = "12/12/2026", title = "Auto Farm novo e limpeza", items = {
       { "+", "Novo Auto Farm na aba Misc (tag risk): abre um painel com TP, BALL, SPIKE, JUMP e intervalo. Desligar o toggle fecha o painel e para o loop." },
