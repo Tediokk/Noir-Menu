@@ -4852,7 +4852,7 @@ function v228.CH.wrap()
       local ctx = payload.Context
       local placement = type(ctx) == "table" and ctx.PlacementId or nil
       if placement == nil or placement == "ScoredPoint" then
-        if v238.CardEnabled then
+        if (v238.CardEnabled or (v546 and v546.Hub and v546.Hub.on and v546.Hub.sel and #v546.Hub.sel.Cards > 0)) then
           local randomCard = f50("PlayerCard")
           if randomCard then
             v207 = randomCard
@@ -4911,7 +4911,7 @@ local function f56()
   if v228.__cardFiredFor == matchingFrames[1] then
     return
   end
-  if v238.CardEnabled then
+  if (v238.CardEnabled or (v546 and v546.Hub and v546.Hub.on and v546.Hub.sel and #v546.Hub.sel.Cards > 0)) then
     local randomCard = f50("PlayerCard")
     if randomCard then
       v207 = randomCard
@@ -6857,7 +6857,7 @@ local function f105(p177)
           warn("[PutinhaMenu] jersey apply failed: " .. tostring(v424))
           return false
         end
-        v418 = v418 or f107()
+        -- nao recaptura o time depois do set: a camisa ja e a jersey nova e contaminaria as proximas aplicacoes
         return true
       end
     end
@@ -9308,7 +9308,7 @@ v546.FavGroup:AddToggle("fav_random_cards", {
     if value and #v546.FavList("fav_cards") == 0 then
       v174:Notify("Favorite some cards first")
     end
-    pcall(function() toggles.randomcard:SetValue(value) end)
+    pcall(v546.SetRandomCard, value)
   end,
 })
 v546.VisualScoreGroup = v545.Changers:AddLeftGroupbox("Score Effect")
@@ -9454,7 +9454,7 @@ v546.PlayerCardGroup:AddDropdown("cardselect", {
   Callback = function(value158)
     if value158 then
       v207 = value158
-      _G.PlayerCard.Apply(value158)
+      pcall(function() _G.PlayerCard.Apply(value158) end)
     end
   end,
 })
@@ -9464,25 +9464,21 @@ v546.PlayerCardGroup:AddInput("cardselectsearch", {
   Placeholder = "digite pra filtrar a lista",
   Callback = function(value) v546.FilterList("cardselect", value) end,
 })
-v546.PlayerCardGroup:AddToggle("randomcard", {
-  Text = "Random Card",
-  Tooltip = "Pick random player card when card appears",
-  Default = false,
-  Callback = function(value160)
-    v238.CardEnabled = value160
-    if value160 then
-      local f50_5 = f50("PlayerCard")
-      if f50_5 then
-        v207 = f50_5
-      end
-      if not v206 then
-        f58()
-      end
-    elseif not v206 then
-      f57()
+-- toggle "Random Card" removido da UI; a logica fica interna (usada pelos favoritos)
+function v546.SetRandomCard(value160)
+  v238.CardEnabled = value160
+  if value160 then
+    local f50_5 = f50("PlayerCard")
+    if f50_5 then
+      v207 = f50_5
     end
-  end,
-})
+    if not v206 then
+      f58()
+    end
+  elseif not v206 then
+    f57()
+  end
+end
 v546.BallSkinGroup = v545.Changers:AddRightGroupbox("Ball Changer")
 v546.BallSkinGroup:AddToggle("autoapplyball", {
   Text = "Auto Apply Ball",
@@ -9526,14 +9522,23 @@ v546.JerseyGroup:AddToggle("autoapplyjersey", {
     f105(jersey)
   end,
 })
+-- Aplica a jersey escolhida na hora (sem precisar desligar/ligar), sem repetir a mesma aplicacao
+function v546.ApplyJersey(name)
+  if not name then return end
+  local now = os.clock()
+  if v546.JerseyLast == name and now - (v546.JerseyLastT or 0) < 0.4 then return end
+  v546.JerseyLast, v546.JerseyLastT = name, now
+  pcall(f105, name)
+end
 v546.JerseyGroup:AddDropdown("jerseyselect", {
   Values = v211,
   Default = v211[1] or "DragonTuxedoJersey",
   Text = "Select Jersey",
   Callback = function(value165)
     if value165 then
+      -- v418 (time original) e mantido: zerar aqui fazia a jersey nova sair com o time da jersey anterior
       jersey = value165
-      v418 = nil
+      if v219 then task.spawn(v546.ApplyJersey, value165) end
     end
   end,
 })
@@ -9612,6 +9617,7 @@ v546.Hub = {
     local K = KEYS[k]
     local prev
     pcall(function() prev = options[K.opt].Value end)
+    if k == "Jerseys" then jersey = name end
     tog(K.tog, true)
     if k == "Effects" then
       scoreEffect = name
@@ -9620,13 +9626,13 @@ v546.Hub = {
     elseif k == "Balls" then
       ball = name
     else
-      jersey = name; v418 = nil
+      jersey = name
     end
     pcall(function() options[K.opt]:SetValue(name) end)
     if prev == name then
       if k == "Cards" then pcall(function() _G.PlayerCard.Apply(name) end)
       elseif k == "Balls" then pcall(f108)
-      elseif k == "Jerseys" then pcall(f105, name) end
+      elseif k == "Jerseys" then v546.ApplyJersey(name) end
     end
     H.status("Aplicado: " .. pretty(name))
   end
@@ -9634,6 +9640,7 @@ v546.Hub = {
     if not H.on then return end
     local K, items = KEYS[k], H.sel[k]
     if #items == 0 then
+      if v174.Booting then return end
       if K.rnd then tog(K.rnd, false) end
       tog(K.tog, false)
       return
@@ -11769,12 +11776,6 @@ do
   end
   v174:SetConfigFolder("PutinhaMenu")
   v174:BuildConfigSection(v545["UI Settings"])
-  v174.Booting = true
-  pcall(function() v174:LoadAutosave() end)
-  pcall(function() v174:LoadAutoloadConfig() end)
-  pcall(function() _G.PUTINHA.LoadFloatPos() end)
-  v174.Booting = false
-  pcall(function() v174:StartAutosave() end)
   do
     local P = _G.PUTINHA
     local H = v546.Hub
@@ -11899,6 +11900,12 @@ do
     end)
     table.insert(P.UnloadHooks, function() pcall(function() hk:Disconnect() end) end)
   end
+  v174.Booting = true
+  pcall(function() v174:LoadAutosave() end)
+  pcall(function() v174:LoadAutoloadConfig() end)
+  pcall(function() _G.PUTINHA.LoadFloatPos() end)
+  v174.Booting = false
+  pcall(function() v174:StartAutosave() end)
   do
     local P = _G.PUTINHA
     local env = (type(getgenv) == "function" and getgenv()) or _G
