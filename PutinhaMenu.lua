@@ -10867,18 +10867,12 @@ end)()
 v546.HubGroup = v545.Visuals:AddLeftGroupbox("Putinha Effects")
 v546.HubGroup:AddToggle("hubvisual", {
   Text = "Hub Visual",
-  Tooltip = "Desliga todas as outras funcoes e abre o hub Putinha Effects",
+  Tooltip = "Abre o hub Putinha Effects",
   Default = false,
   Callback = function(value)
     local H = v546.Hub
     H.on = value
     if value then
-      local keep = { hubvisual = true, KeybindMenuOpen = true }
-      for name, tg in pairs(toggles) do
-        if not keep[name] and not tostring(name):find("^info_") and tg.Value then
-          pcall(function() tg:SetValue(false) end)
-        end
-      end
       H.start()
       for _, k in ipairs({ "Effects", "Cards", "Balls", "Jerseys" }) do H.applyKind(k) end
       v174:Notify("Putinha Effects ligado")
@@ -10899,7 +10893,6 @@ v546.HubGroup:AddSlider("hubsize", {
   Rounding = 0,
   Callback = function(value) pcall(function() v546.Hub.setScale(value / 100) end) end,
 })
-v546.HubGroup:AddLabel("Ao ligar, as outras funcoes sao desligadas.")
 do local L = _G.PUTINHA.Loader; if L then pcall(L.step, 4, "Efeitos, jerseys e cards prontos...") end end
 do
   -- Auto Farm: roda o script de farm (TP / BALL / SPIKE / JUMP + painel "level").
@@ -11748,8 +11741,8 @@ do
   end
   v174:SetConfigFolder("PutinhaMenu")
   v174:BuildConfigSection(v545["UI Settings"])
-  v174:LoadAutoloadConfig()
   pcall(function() v174:LoadAutosave() end)
+  pcall(function() v174:LoadAutoloadConfig() end)
   pcall(function() v174:StartAutosave() end)
   do
     local P = _G.PUTINHA
