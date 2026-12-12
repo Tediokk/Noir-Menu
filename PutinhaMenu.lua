@@ -742,7 +742,7 @@ do
   local Players = game:GetService("Players")
   local UIS = game:GetService("UserInputService")
   local RunService = game:GetService("RunService")
-  P.FloatMovable, P.FloatPos, P.FloatBtns = false, {}, {}
+  P.FloatMovable, P.FloatPos, P.FloatBtns = true, {}, {}
   local function isPress(i)
     local t = i.UserInputType
     return t == Enum.UserInputType.Touch or t == Enum.UserInputType.MouseButton1
@@ -750,6 +750,39 @@ do
   local function finished(i)
     return i.UserInputState == Enum.UserInputState.End or i.UserInputState == Enum.UserInputState.Cancel
   end
+  -- Persistencia automatica das posicoes dos botoes flutuantes
+  local FLOAT_FILE = "PutinhaMenu/floatpos.json"
+  local function fsfn(name)
+    if name == "writefile" then return rawget(_G, "writefile") or writefile end
+    if name == "readfile" then return rawget(_G, "readfile") or readfile end
+    if name == "isfile" then return rawget(_G, "isfile") or isfile end
+    if name == "isfolder" then return rawget(_G, "isfolder") or isfolder end
+    if name == "makefolder" then return rawget(_G, "makefolder") or makefolder end
+  end
+  function P.SaveFloatPos()
+    pcall(function()
+      local wfile, isd, mkd = fsfn("writefile"), fsfn("isfolder"), fsfn("makefolder")
+      if type(wfile) ~= "function" then return end
+      if mkd and isd and not isd("PutinhaMenu") then pcall(mkd, "PutinhaMenu") end
+      wfile(FLOAT_FILE, game:GetService("HttpService"):JSONEncode(P.FloatPos))
+    end)
+  end
+  function P.LoadFloatPos()
+    pcall(function()
+      local rfile, isf = fsfn("readfile"), fsfn("isfile")
+      if type(rfile) ~= "function" or (isf and not isf(FLOAT_FILE)) then return end
+      local data = game:GetService("HttpService"):JSONDecode(rfile(FLOAT_FILE))
+      if type(data) ~= "table" then return end
+      for n, v in pairs(data) do
+        if type(v) == "table" and tonumber(v[1]) and tonumber(v[2]) then
+          local x, y = math.clamp(tonumber(v[1]), 0, 1), math.clamp(tonumber(v[2]), 0, 1)
+          P.FloatPos[n] = { x, y }
+          if P.FloatBtns[n] then P.FloatBtns[n].setPos(x, y) end
+        end
+      end
+    end)
+  end
+  P.LoadFloatPos()
   function P.FloatButton(opts)
     local self, conns = {}, {}
     local gui = Instance.new("ScreenGui")
@@ -830,8 +863,8 @@ do
       end
     end)
 
-    -- Only the exact touch that started on the button is tracked, so the
-    -- analog stick / camera touches never move or trigger it.
+    -- Sempre movel: toque curto = aciona, arrastar (>8px) = move. Apenas o toque exato
+    -- que comecou no botao e rastreado, entao analogico/camera nunca movem nem acionam.
     local active, startIn, startAbs, moved, lastFire = nil, nil, nil, false, 0
     local function fire()
       local now = os.clock()
@@ -849,10 +882,9 @@ do
       if not isPress(input) then return end
       if active and not finished(active) then return end
       active, startIn, startAbs, moved = input, input.Position, btn.AbsolutePosition, false
-      if not P.FloatMovable then fire() end
     end)
     conns[#conns + 1] = UIS.InputChanged:Connect(function(input)
-      if not (P.FloatMovable and active) then return end
+      if not active then return end
       local ok = input == active
         or (active.UserInputType == Enum.UserInputType.MouseButton1
           and input.UserInputType == Enum.UserInputType.MouseMovement)
@@ -875,8 +907,9 @@ do
         local c = workspace.CurrentCamera
         local vp, a = c and c.ViewportSize or Vector2.new(1920, 1080), btn.AbsolutePosition
         P.FloatPos[opts.name] = { a.X / vp.X, a.Y / vp.Y }
+        P.SaveFloatPos()
       end
-      if P.FloatMovable and not wasMoved then fire() end
+      if not wasMoved then fire() end
     end)
     conns[#conns + 1] = UIS.WindowFocusReleased:Connect(function() active = nil end)
 
@@ -3571,6 +3604,7 @@ do
             end
           end)
         end
+        if P.SaveFloatPos and not v30.Booting then pcall(P.SaveFloatPos) end
       end
       -- pcall por chave: um valor ruim nao derruba o resto do load
       for k, val in pairs(p110.toggles or {}) do
@@ -8417,12 +8451,6 @@ v546.LeftGroupBox:AddToggle("maxcharge", {
     _G.PUTINHA.MaxCharge.setButton(value, function(msg) v174:Notify(msg) end)
   end,
 })
-v546.LeftGroupBox:AddToggle("floatmove", {
-  Text = "Mover botoes flutuantes",
-  Tooltip = "OFF = botoes travados no lugar. ON = arraste para reposicionar",
-  Default = false,
-  Callback = function(value) _G.PUTINHA.FloatMovable = value and true or false end,
-})
 do
   local P = _G.PUTINHA
   local M = { on = false, sel = {} }
@@ -11741,8 +11769,11 @@ do
   end
   v174:SetConfigFolder("PutinhaMenu")
   v174:BuildConfigSection(v545["UI Settings"])
+  v174.Booting = true
   pcall(function() v174:LoadAutosave() end)
   pcall(function() v174:LoadAutoloadConfig() end)
+  pcall(function() _G.PUTINHA.LoadFloatPos() end)
+  v174.Booting = false
   pcall(function() v174:StartAutosave() end)
   do
     local P = _G.PUTINHA
