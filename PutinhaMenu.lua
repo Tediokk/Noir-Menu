@@ -7661,6 +7661,18 @@ function HG.involved(args)
   end
   return false
 end
+function HG.ballRadius()
+  for _, m in ipairs(workspaceService:GetChildren()) do
+    if m:IsA("Model") and m.Name:match("^CLIENT_BALL_%d+$") then
+      local part = m:FindFirstChildWhichIsA("BasePart", true)
+      if part then
+        HG.radius = math.clamp(part.Size.X * 0.5, 0.6, 2)
+        break
+      end
+    end
+  end
+  return HG.radius or 1
+end
 function HG.inCourt(position)
   if typeof(position) ~= "Vector3" then
     return false
@@ -7669,10 +7681,11 @@ function HG.inCourt(position)
   if Physics and Physics._getCourtlines and Physics.isPositionInCourt then
     local ok, courtlines = pcall(Physics._getCourtlines)
     if ok and courtlines then
-      local valid, inside = pcall(Physics.isPositionInCourt, position, courtlines, 0, nil)
+      local radius = HG.ballRadius()
+      local valid, inside = pcall(Physics.isPositionInCourt, position, courtlines, radius, nil)
       if valid then
         if inside == true then return true end
-        local tol = 0.9
+        local tol = radius + 0.35
         local offs = {
           Vector3.new(tol, 0, 0), Vector3.new(-tol, 0, 0), Vector3.new(0, 0, tol), Vector3.new(0, 0, -tol),
           Vector3.new(tol, 0, tol), Vector3.new(-tol, 0, tol), Vector3.new(tol, 0, -tol), Vector3.new(-tol, 0, -tol),
@@ -7688,7 +7701,8 @@ function HG.inCourt(position)
   local map = workspaceService:FindFirstChild("Map")
   local court = map and map:FindFirstChild("Court")
   if court then
-    local half = court.Size * 0.5 + Vector3.new(0.9, 0, 0.9)
+    local tol = HG.ballRadius() + 0.35
+    local half = court.Size * 0.5 + Vector3.new(tol, 0, tol)
     return math.abs(position.X - court.Position.X) <= half.X
       and math.abs(position.Z - court.Position.Z) <= half.Z
   end
@@ -7727,6 +7741,84 @@ function HG.isMyPoint(position, player)
     return false
   end
   return HG.inCourt(position) and HG.onOpponentSide(position, player)
+end
+function HG.remember(args)
+  local copy = { n = args.n }
+  for i = 1, args.n do
+    copy[i] = args[i]
+  end
+  HG.last = { args = copy, spot = args[1], t = os.clock() }
+end
+function HG.replayEffect(position)
+  local saved = HG.last.args
+  local a = table.move(saved, 1, saved.n, 1, { n = saved.n })
+  a[1] = position
+  if HG.orig then
+    for _, h in ipairs(HG.orig) do
+      task.spawn(h.fn, table.unpack(a, 1, a.n))
+    end
+  elseif HG.legacy and firesignal then
+    local remote = replicatedStorage.Packages._Index["sleitnick_knit@1.7.0"].knit.Services.BallService.RE.HitGround
+    firesignal(remote.OnClientEvent, table.unpack(a, 1, a.n))
+  end
+end
+function HG.isMe(actor)
+  if actor == nil then
+    return false
+  end
+  if actor == localPlayer2 or actor == localPlayer2.UserId then
+    return true
+  end
+  local text = tostring(actor)
+  return text == localPlayer2.Name or text == tostring(localPlayer2.UserId)
+end
+function HG.onReplayFrame(plan, t)
+  if type(plan) ~= "table" or not plan.LandTime or not plan.LandPosition then
+    return
+  end
+  local state = HG.plans[plan]
+  if not state then
+    state = { done = false }
+    HG.plans[plan] = state
+    print("[replay] clipe: hitter=" .. tostring(plan.Hitter) .. " meu=" .. tostring(HG.isMe(plan.Hitter)))
+  end
+  if t < plan.LandTime then
+    state.done = false
+    return
+  end
+  local last = HG.last
+  if state.done or not last or not v202 or os.clock() - last.t > 120 then
+    return
+  end
+  state.done = true
+  if HG.isMe(plan.Hitter) then
+    HG.replayEffect(plan.LandPosition)
+  end
+end
+function HG.watchReplay()
+  if HG.shots then
+    return
+  end
+  local ok, shots = pcall(function()
+    return require(replicatedStorage.Common.Replay.Shots)
+  end)
+  if not ok or type(shots) ~= "table" or type(shots.evaluate) ~= "function" then
+    warn("[replay] modulo Shots indisponivel")
+    return
+  end
+  local original = shots.evaluate
+  HG.plans = setmetatable({}, { __mode = "k" })
+  local hooked, err = pcall(function()
+    shots.evaluate = function(plan, clip, t, ...)
+      task.spawn(HG.onReplayFrame, plan, t)
+      return original(plan, clip, t, ...)
+    end
+  end)
+  if not hooked then
+    warn("[replay] nao foi possivel enganchar: " .. tostring(err))
+    return
+  end
+  HG.shots, HG.shotsOriginal = shots, original
 end
 function HG.wrap(remote)
   if HG.own then
@@ -7768,6 +7860,7 @@ function HG.wrap(remote)
         args[2] = true
         args[5] = eff
       end
+      HG.remember(args)
     elseif HG.friendHook then
       pcall(HG.friendHook, args)
     end
@@ -7788,6 +7881,7 @@ function HG.unwrap()
   HG.orig = nil
 end
 local function f113()
+  HG.watchReplay()
   if connect7 or HG.own then
     return
   end
@@ -7831,10 +7925,12 @@ local function f113()
         v535 = v536
       end
       if firesignal then
-        firesignal(HitGround.OnClientEvent, table.unpack({
+        local data = table.pack(
           p208, v535, false, 5, ScoreEffect_2, Child_3,
-          Vector3.new(-0.0000020885916001134, 1, -0.000004710930170404),
-        }, 1, 7))
+          Vector3.new(-0.0000020885916001134, 1, -0.000004710930170404)
+        )
+        HG.remember(data)
+        firesignal(HitGround.OnClientEvent, table.unpack(data, 1, data.n))
       end
       task.wait(0.5)
       v203 = false
@@ -7864,6 +7960,11 @@ local function f113()
   end)
 end
 local function f115()
+  if HG.shots then
+    HG.shots.evaluate = HG.shotsOriginal
+    HG.shots, HG.shotsOriginal = nil, nil
+  end
+  HG.last = nil
   if not (_G.PUTINHA.Share and _G.PUTINHA.Share.active) then
     HG.unwrap()
   end
