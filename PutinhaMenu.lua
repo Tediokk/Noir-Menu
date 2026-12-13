@@ -10,6 +10,56 @@ do
 end
 -- PutinhaMenu
 _G.PUTINHA = _G.PUTINHA or {}
+-- HOOK UNICO DE NAMECALL (compativel PC/mobile): um unico hook real no jogo, que so desperta
+-- a cadeia de hooks do menu quando o metodo e InvokeServer. Evita empilhar varios newcclosure
+-- no __namecall (causa de crash em executors de PC) e evita alocar tabela a cada chamada do jogo.
+do
+  local P = _G.PUTINHA
+  function P.ncMT()
+    if P._nc then return P._nc end
+    local fake = {}
+    P._nc = fake
+    local realNC
+    fake.__namecall = function(self, ...)
+      local r = realNC
+      if r then return r(self, ...) end
+    end
+    local gnm = getnamecallmethod
+    if type(gnm) ~= "function" then return fake end
+    local function master(self, ...)
+      local r = realNC
+      if not r then return end
+      if gnm() == "InvokeServer" then
+        return fake.__namecall(self, ...)
+      end
+      return r(self, ...)
+    end
+    local hookFn = master
+    if type(newcclosure) == "function" then
+      local okc, c = pcall(newcclosure, master)
+      if okc and type(c) == "function" then hookFn = c end
+    end
+    local installed = false
+    if type(hookmetamethod) == "function" then
+      local ok, old = pcall(hookmetamethod, game, "__namecall", hookFn)
+      if ok and type(old) == "function" then realNC = old; installed = true end
+    end
+    if not installed and getrawmetatable and setreadonly then
+      pcall(function()
+        local mt = getrawmetatable(game)
+        local old = mt.__namecall
+        if type(old) ~= "function" then return end
+        realNC = old
+        setreadonly(mt, false)
+        mt.__namecall = hookFn
+        setreadonly(mt, true)
+        installed = true
+      end)
+      if not installed then realNC = nil end
+    end
+    return fake
+  end
+end
 -- TRECHO SUBSTITUÍDO: sistema de hide reforçado para Volleyball Legends
 do
   local P = _G.PUTINHA
@@ -958,7 +1008,7 @@ do
     if not (getrawmetatable and setreadonly and getnamecallmethod) then return false end
     local interact = findInteract()
     if not interact then return false end
-    local mt = getrawmetatable(game)
+    local mt = _G.PUTINHA.ncMT()
     local oldNamecall = mt.__namecall
     setreadonly(mt, false)
     local hookFunction = function(self, ...)
@@ -978,7 +1028,7 @@ do
       end
       return oldNamecall(self, ...)
     end
-    mt.__namecall = (newcclosure and newcclosure(hookFunction)) or hookFunction
+    mt.__namecall = hookFunction
     setreadonly(mt, true)
     mc.hooked = true
     return true
@@ -1674,7 +1724,7 @@ do
   if type(RawValue) == "table" and type(RawValue.unload) == "function" then
     pcall(RawValue.unload)
   end
-  local v20 = getrawmetatable and getrawmetatable(game)
+  local v20 = _G.PUTINHA.ncMT()
   local v21 = v20 and rawget(v20, "__namecall")
   local v22 = {}
   v22.TypeName_3 = TypeName_3
@@ -5244,7 +5294,7 @@ do
   end
   v205 = f61()
   local function f62()
-    local GetRawMetatable = getrawmetatable(game)
+    local GetRawMetatable = _G.PUTINHA.ncMT()
     local namecall = GetRawMetatable.__namecall
     setreadonly(GetRawMetatable, false)
     function GetRawMetatable.__namecall(p138, ...)
@@ -5272,7 +5322,6 @@ do
       end
       return namecall(p138, ...)
     end
-    if newcclosure then pcall(function() GetRawMetatable.__namecall = newcclosure(GetRawMetatable.__namecall) end) end
     setreadonly(GetRawMetatable, true)
   end
   v210 = f60()
@@ -5318,7 +5367,7 @@ local function f64()
   if not (getrawmetatable and setreadonly and getnamecallmethod) then
     return
   else
-    local GetRawMetatable_2 = getrawmetatable(game)
+    local GetRawMetatable_2 = _G.PUTINHA.ncMT()
     namecall2 = GetRawMetatable_2.__namecall
     setreadonly(GetRawMetatable_2, false)
     function GetRawMetatable_2.__namecall(p139, ...)
@@ -5337,7 +5386,6 @@ local function f64()
       end
       return namecall2(p139, ...)
     end
-    if newcclosure then pcall(function() GetRawMetatable_2.__namecall = newcclosure(GetRawMetatable_2.__namecall) end) end
     setreadonly(GetRawMetatable_2, true)
     v183 = true
     return
@@ -5367,7 +5415,7 @@ local function f67()
   if not (getrawmetatable and setreadonly and getnamecallmethod) then
     return
   else
-    local GetRawMetatable_3 = getrawmetatable(game)
+    local GetRawMetatable_3 = _G.PUTINHA.ncMT()
     namecall3 = GetRawMetatable_3.__namecall
     setreadonly(GetRawMetatable_3, false)
     function GetRawMetatable_3.__namecall(p140, ...)
@@ -5393,7 +5441,6 @@ local function f67()
       end
       return namecall3(p140, ...)
     end
-    if newcclosure then pcall(function() GetRawMetatable_3.__namecall = newcclosure(GetRawMetatable_3.__namecall) end) end
     setreadonly(GetRawMetatable_3, true)
     v185 = true
     return
@@ -5626,7 +5673,7 @@ do
     if not (getrawmetatable and setreadonly and getnamecallmethod) then
       return
     else
-      local GetRawMetatable_4 = getrawmetatable(game)
+      local GetRawMetatable_4 = _G.PUTINHA.ncMT()
       namecall4 = GetRawMetatable_4.__namecall
       setreadonly(GetRawMetatable_4, false)
       function GetRawMetatable_4.__namecall(p144, ...)
@@ -5650,7 +5697,6 @@ do
         end
         return namecall4(p144, unpack(v302))
       end
-      if newcclosure then pcall(function() GetRawMetatable_4.__namecall = newcclosure(GetRawMetatable_4.__namecall) end) end
       setreadonly(GetRawMetatable_4, true)
       v255.aimed = true
       return
@@ -5666,7 +5712,7 @@ local function f70()
   if not (getrawmetatable and setreadonly and getnamecallmethod) then
     return
   end
-  v304 = getrawmetatable(game)
+  v304 = _G.PUTINHA.ncMT()
   namecall5 = v304.__namecall
   setreadonly(v304, false)
   function v304.__namecall(p145, ...)
@@ -5688,7 +5734,6 @@ local function f70()
     end
     return namecall5(p145, ...)
   end
-  if newcclosure then pcall(function() v304.__namecall = newcclosure(v304.__namecall) end) end
   setreadonly(v304, true)
   v187 = true
 end
@@ -5854,7 +5899,7 @@ function v362.install()
   if not (getrawmetatable and setreadonly and getnamecallmethod) then
     return
   else
-    local GetRawMetatable_6 = getrawmetatable(game)
+    local GetRawMetatable_6 = _G.PUTINHA.ncMT()
     namecall6 = GetRawMetatable_6.__namecall
     setreadonly(GetRawMetatable_6, false)
     function GetRawMetatable_6.__namecall(p159, ...)
@@ -5881,7 +5926,6 @@ function v362.install()
       end
       return namecall6(p159, unpack(v364))
     end
-    if newcclosure then pcall(function() GetRawMetatable_6.__namecall = newcclosure(GetRawMetatable_6.__namecall) end) end
     setreadonly(GetRawMetatable_6, true)
     v362.hooked = true
     return
@@ -6649,7 +6693,7 @@ local function f101()
   if not (getrawmetatable and setreadonly and getnamecallmethod) then
     return
   end
-  v406 = getrawmetatable(game)
+  v406 = _G.PUTINHA.ncMT()
   namecall7 = v406.__namecall
   setreadonly(v406, false)
   function v406.__namecall(p176, ...)
@@ -6666,7 +6710,6 @@ local function f101()
     end
     return namecall7(p176, ...)
   end
-  if newcclosure then pcall(function() v406.__namecall = newcclosure(v406.__namecall) end) end
   setreadonly(v406, true)
   v198 = true
 end
@@ -7338,7 +7381,7 @@ function v451.wear()
     if not v489 or not v488 then
       return
     else
-      local GetRawMetatable_7 = getrawmetatable(game)
+      local GetRawMetatable_7 = _G.PUTINHA.ncMT()
       namecall8 = GetRawMetatable_7.__namecall
       setreadonly(GetRawMetatable_7, false)
       function GetRawMetatable_7.__namecall(p196, ...)
@@ -7362,7 +7405,6 @@ function v451.wear()
         end
         return namecall8(p196, unpack(v491))
       end
-      if newcclosure then pcall(function() GetRawMetatable_7.__namecall = newcclosure(GetRawMetatable_7.__namecall) end) end
       setreadonly(GetRawMetatable_7, true)
       v451.worn = true
       return
@@ -8196,6 +8238,7 @@ do
       jersey = v219 and jersey or nil,
       title = tostring(Players.LocalPlayer:GetAttribute("User_Title") or ""),
       name = nameOverride,
+      lvl = (_G.PUTINHA.HubLvl and _G.PUTINHA.HubLvl()) or nil,
     }
   end
   function S.onMsg(m)
@@ -8216,6 +8259,7 @@ do
         jersey = S.str(m.jersey, 64),
         title = S.str(m.title, 300),
         name = S.str(m.name, 40),
+        lvl = (S.str(m.lvl, 12) or ""):match("%d+"),
       }
       if oldName ~= S.remote[uid].name and v232.mask then
         v232.mask.rescan()
@@ -8308,6 +8352,25 @@ do
         pn.Text = st.name
       end
     end
+    if st.lvl then
+      local tag = char:FindFirstChild("Nametag")
+      local box = tag and tag:FindFirstChild("Container")
+      local pl = box and box:FindFirstChild("PlayerLvl")
+      if pl and pl:IsA("TextLabel") then
+        local function fix()
+          local cur = S.remote[uid]
+          if cur and cur.lvl and pl.Text ~= "Lvl " .. cur.lvl .. " - " then
+            pl.Text = "Lvl " .. cur.lvl .. " - "
+          end
+        end
+        fix()
+        S.lvlHooked = S.lvlHooked or setmetatable({}, { __mode = "k" })
+        if not S.lvlHooked[pl] then
+          S.lvlHooked[pl] = true
+          pl:GetPropertyChangedSignal("Text"):Connect(function() pcall(fix) end)
+        end
+      end
+    end
     if st.jersey then
       local j = S.jerseyFor[uid]
       if not j or j.char ~= char or j.id ~= st.jersey then
@@ -8380,7 +8443,7 @@ do
         local st = S.buildState()
         local sig = table.concat({
           tostring(st.scoreEffect), tostring(st.card), tostring(st.jersey),
-          st.title, tostring(st.name),
+          st.title, tostring(st.name), tostring(st.lvl),
         }, "|")
         if sig ~= S.lastSig or os.clock() - S.lastSent > 5 then
           S.lastSig = sig
@@ -8580,7 +8643,7 @@ do
       { "*", "Hide All reforcado: os GUIs do menu agora sao removidos do PlayerGui ao esconder e restaurados ao reexibir, sem deixar rastro de Enabled mudando." },
       { "*", "Todos os GUIs do menu agora sao criados em local oculto (gethui/CoreGui), com PlayerGui so como ultimo recurso." },
       { "*", "Nomes dos GUIs e da peca da bola agora sao aleatorios a cada execucao." },
-      { "*", "Hooks do jogo agora usam newcclosure para ficarem mais discretos." },
+      { "*", "Hooks do jogo unificados em um unico hook (corrige crash no PC)." },
       { "~", "Corrigido: GUI escondido nao voltava ao reexibir apos ser removido do PlayerGui." },
       { "*", "Checagem de status do script isolada em bloco proprio." },
       { "*", "Anti Lag otimizado: aplica aos poucos a cada frame em vez de travar a tela, e objetos novos entram na mesma fila." },
@@ -9604,6 +9667,12 @@ v546.Hub = {
   vn = { name = "Putinha", title = "Putinha" },
   icons = {}, iconCache = {},
 }
+-- level visual do Putinha Effects (so os digitos), usado pelo Friend Sync
+_G.PUTINHA.HubLvl = function()
+  local h = v546.Hub
+  if not (h and h.on and h.stats) then return nil end
+  return tostring(h.stats.lvl or ""):match("%d+")
+end
 ;(function()
   local H = v546.Hub
   local Players = game:GetService("Players")
