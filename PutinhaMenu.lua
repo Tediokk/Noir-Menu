@@ -9286,6 +9286,137 @@ v545.Visuals:AddRightGroupbox("Ball Prediction"):AddToggle("ballmarker", {
     end
   end,
 })
+do
+  -- Console Crosshair: same spot as the console one (center, 1/3 from the top)
+  local P = _G.PUTINHA
+  local RunService = game:GetService("RunService")
+  local Y_SCALE, DOT_SCALE = 0.333, 0.0115 -- measured from the console footage
+  local SHAPES = { "Bolinha", "Cruz", "Cruz + Ponto", "X", "Anel", "Anel + Ponto", "Quadrado" }
+  local COLORS = {
+    Branco = Color3.fromRGB(255, 255, 255), Vermelho = Color3.fromRGB(255, 60, 60),
+    Verde = Color3.fromRGB(60, 255, 100), Azul = Color3.fromRGB(70, 140, 255),
+    Amarelo = Color3.fromRGB(255, 225, 50), Ciano = Color3.fromRGB(50, 240, 255),
+    Rosa = Color3.fromRGB(255, 90, 200), Preto = Color3.fromRGB(20, 20, 20),
+  }
+  local COLOR_NAMES = { "Branco", "Vermelho", "Verde", "Azul", "Amarelo", "Ciano", "Rosa", "Preto", "RGB" }
+  local C = { on = false, shape = "Bolinha", color = "Branco", scale = 100, offset = 0, parts = {}, conns = {} }
+
+  local function current()
+    if C.color == "RGB" then return Color3.fromHSV((os.clock() * 0.25) % 1, 0.9, 1) end
+    return COLORS[C.color] or COLORS.Branco
+  end
+  local function remove()
+    for _, c in ipairs(C.conns) do c:Disconnect() end
+    C.conns, C.parts = {}, {}
+    if C.gui then C.gui:Destroy() end
+    C.gui = nil
+  end
+  -- one piece of the crosshair; ring = hollow shape drawn with a colored stroke
+  local function piece(root, x, y, w, h, radius, rot, ring)
+    local f = Instance.new("Frame")
+    f.AnchorPoint = Vector2.new(0.5, 0.5)
+    f.Position = UDim2.new(0.5, x, 0.5, y)
+    f.Size = UDim2.fromOffset(w, h)
+    f.Rotation = rot or 0
+    f.BorderSizePixel = 0
+    f.BackgroundTransparency = ring and 1 or 0
+    f.BackgroundColor3 = current()
+    f.Parent = root
+    if radius then
+      local round = Instance.new("UICorner")
+      round.CornerRadius = UDim.new(radius, 0)
+      round.Parent = f
+    end
+    local line = Instance.new("UIStroke")
+    line.Thickness = ring and ring or 1
+    line.Color = ring and current() or Color3.new(0, 0, 0)
+    line.Transparency = ring and 0 or 0.35
+    line.Parent = f
+    C.parts[#C.parts + 1] = { frame = f, stroke = line, ring = ring ~= nil }
+  end
+  local function draw()
+    remove()
+    if not C.on then return end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = P.RandName()
+    gui.ResetOnSpawn = false
+    gui.IgnoreGuiInset = true
+    pcall(function() gui.ScreenInsets = Enum.ScreenInsets.None end)
+    gui.DisplayOrder = 50
+    P.SafeParent(gui)
+    pcall(function() P.TrackGui(gui) end)
+    C.gui = gui
+    local root = Instance.new("Frame")
+    root.BackgroundTransparency = 1
+    root.Size = UDim2.new()
+    root.Position = UDim2.new(0.5, 0, Y_SCALE, C.offset)
+    root.Parent = gui
+
+    local cam = workspace.CurrentCamera
+    local height = cam and cam.ViewportSize.Y or 720
+    local d = math.max(3, math.floor(height * DOT_SCALE * C.scale / 100 + 0.5))
+    local t = math.max(2, math.floor(d / 4 + 0.5)) -- line thickness
+    local len, gap = math.floor(d * 1.2), math.floor(d * 0.5)
+    local off = gap + len / 2
+    local shape = C.shape
+    if shape == "Bolinha" then
+      piece(root, 0, 0, d, d, 1)
+    elseif shape == "Cruz" or shape == "Cruz + Ponto" then
+      piece(root, 0, -off, t, len)
+      piece(root, 0, off, t, len)
+      piece(root, -off, 0, len, t)
+      piece(root, off, 0, len, t)
+    elseif shape == "X" then
+      piece(root, 0, 0, t, d * 2.5, nil, 45)
+      piece(root, 0, 0, t, d * 2.5, nil, -45)
+    elseif shape == "Anel" or shape == "Anel + Ponto" then
+      piece(root, 0, 0, d * 2, d * 2, 1, 0, t)
+    elseif shape == "Quadrado" then
+      piece(root, 0, 0, d, d)
+    end
+    if shape == "Cruz + Ponto" or shape == "Anel + Ponto" then
+      local dot = math.max(2, math.floor(d / 2))
+      piece(root, 0, 0, dot, dot, 1)
+    end
+
+    if C.color == "RGB" then
+      C.conns[#C.conns + 1] = RunService.Heartbeat:Connect(function()
+        local col = current()
+        for _, p in ipairs(C.parts) do
+          if p.ring then p.stroke.Color = col else p.frame.BackgroundColor3 = col end
+        end
+      end)
+    end
+    if cam then
+      C.conns[#C.conns + 1] = cam:GetPropertyChangedSignal("ViewportSize"):Connect(function() task.defer(draw) end)
+    end
+  end
+  table.insert(P.UnloadHooks, function() C.on = false remove() end)
+
+  local box = v545.Visuals:AddRightGroupbox("Crosshair")
+  box:AddToggle("consolecrosshair", {
+    Text = "Console Crosshair",
+    Tooltip = "Mira na mesma posicao da do console",
+    Default = false,
+    Callback = function(value) C.on = value draw() end,
+  })
+  box:AddDropdown("consolecrosshair_shape", {
+    Text = "Formato", Values = SHAPES, Default = "Bolinha",
+    Callback = function(value) C.shape = value draw() end,
+  })
+  box:AddDropdown("consolecrosshair_color", {
+    Text = "Cor", Values = COLOR_NAMES, Default = "Branco",
+    Callback = function(value) C.color = value draw() end,
+  })
+  box:AddSlider("consolecrosshair_size", {
+    Text = "Tamanho (%)", Default = 100, Min = 50, Max = 250, Rounding = 0,
+    Callback = function(value) C.scale = value draw() end,
+  })
+  box:AddSlider("consolecrosshair_offset", {
+    Text = "Ajuste de altura", Default = 0, Min = -60, Max = 60, Rounding = 0,
+    Callback = function(value) C.offset = value draw() end,
+  })
+end
 v546.Snapshot = function(list)
   local copy = {}
   for i, v in ipairs(list or {}) do copy[i] = v end
