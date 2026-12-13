@@ -8220,11 +8220,17 @@ do
     active = false, share = false, see = false,
     remote = {}, jerseyFor = {}, teamName = {}, lastFx = {}, guiConns = {},
     gen = 0, lastSig = nil, lastSent = 0,
+    queue = {}, lastNote = {}, needRescan = false, rescanAt = 0, backoff = 3,
   }
   _G.PUTINHA.Share = S
   local Players = game:GetService("Players")
   local HttpService = game:GetService("HttpService")
-  function S.note(msg) pcall(function() v174:Notify(msg) end) end
+  function S.note(msg)
+    local now = os.clock()
+    if S.lastNote[msg] and now - S.lastNote[msg] < 8 then return end
+    S.lastNote[msg] = now
+    pcall(function() v174:Notify(msg) end)
+  end
   function S.str(v, n)
     if type(v) == "string" and #v <= n then return v end
     return nil
@@ -8285,8 +8291,8 @@ do
         name = S.str(m.name, 40),
         lvl = (S.str(m.lvl, 12) or ""):match("%d+"),
       }
-      if oldName ~= S.remote[uid].name and v232.mask then
-        v232.mask.rescan()
+      if oldName ~= S.remote[uid].name then
+        S.needRescan = true
       end
     elseif m.t == "bye" then
       S.remote[uid] = nil
@@ -8299,8 +8305,19 @@ do
   end
   function S.watchGui() end
   function S.onRaw(raw)
-    local ok, m = pcall(HttpService.JSONDecode, HttpService, raw)
-    if ok then S.onMsg(m) end
+    if type(raw) ~= "string" or #raw > 4096 then return end
+    local q = S.queue
+    if #q >= 100 then table.remove(q, 1) end
+    q[#q + 1] = raw
+  end
+  function S.pump()
+    local q = S.queue
+    if #q == 0 then return end
+    S.queue = {}
+    for i = math.max(1, #q - 39), #q do
+      local ok, m = pcall(HttpService.JSONDecode, HttpService, q[i])
+      if ok then pcall(S.onMsg, m) end
+    end
   end
   function S.limited(uid, key, gap)
     local k = key .. uid
@@ -8311,13 +8328,15 @@ do
   end
   function S.playSpike(uid, effect)
     if effect ~= "SpecialChargeSpikeVFX" and effect ~= "HidariSpikeVFX" then return end
-    if not firesignal or S.limited(uid, "spike", 0.15) then return end
+    if not firesignal or not effects or S.limited(uid, "spike", 0.15) then return end
     local plr = Players:GetPlayerByUserId(uid)
     local char = plr and plr.Character
     if not char then return end
-    pcall(firesignal, effects.OnClientEvent, {
-      Character = char, Sound = "PowerSpike", Effect = effect,
-    })
+    pcall(function()
+      firesignal(effects.OnClientEvent, {
+        Character = char, Sound = "PowerSpike", Effect = effect,
+      })
+    end)
   end
   function S.playKazana(uid, name)
     if name ~= "KazanaBlue" and name ~= "KazanaWhite" then return end
@@ -8391,7 +8410,14 @@ do
         S.lvlHooked = S.lvlHooked or setmetatable({}, { __mode = "k" })
         if not S.lvlHooked[pl] then
           S.lvlHooked[pl] = true
-          pl:GetPropertyChangedSignal("Text"):Connect(function() pcall(fix) end)
+          local busy = false
+          local hookConn = pl:GetPropertyChangedSignal("Text"):Connect(function()
+            if busy then return end
+            busy = true
+            pcall(fix)
+            busy = false
+          end)
+          S.guiConns[#S.guiConns + 1] = hookConn
         end
       end
     end
@@ -8462,23 +8488,35 @@ do
     if not (v206 or (v238 and v238.CardEnabled)) then v228.CH.unwrap() end
   end
   function S.tick(gen)
+    local n = 0
     while S.active and S.gen == gen do
-      if S.share then
-        local st = S.buildState()
-        local sig = table.concat({
-          tostring(st.scoreEffect), tostring(st.card), tostring(st.jersey),
-          st.title, tostring(st.name), tostring(st.lvl),
-        }, "|")
-        if sig ~= S.lastSig or os.clock() - S.lastSent > 5 then
-          S.lastSig = sig
-          S.lastSent = os.clock()
-          S.out(st)
+      n = n + 1
+      pcall(function()
+        S.pump()
+        if n % 3 == 0 then
+          if S.share then
+            local st = S.buildState()
+            local sig = table.concat({
+              tostring(st.scoreEffect), tostring(st.card), tostring(st.jersey),
+              tostring(st.title), tostring(st.name), tostring(st.lvl),
+            }, "|")
+            if sig ~= S.lastSig or os.clock() - S.lastSent > 5 then
+              S.lastSig = sig
+              S.lastSent = os.clock()
+              S.out(st)
+            end
+          end
+          if S.see then
+            for uid in pairs(S.remote) do pcall(S.apply, uid) end
+          end
         end
-      end
-      if S.see then
-        for uid in pairs(S.remote) do pcall(S.apply, uid) end
-      end
-      task.wait(0.5)
+        if S.needRescan and os.clock() - S.rescanAt > 1 then
+          S.needRescan = false
+          S.rescanAt = os.clock()
+          if v232.mask then pcall(v232.mask.rescan) end
+        end
+      end)
+      task.wait(0.2)
     end
   end
   function S.disconnect()
@@ -8490,6 +8528,10 @@ do
     end
     S.remote = {}
     S.jerseyFor = {}
+    S.queue = {}
+    for _, c in ipairs(S.guiConns) do pcall(function() c:Disconnect() end) end
+    S.guiConns = {}
+    S.lvlHooked = nil
   end
   function S.connect()
     S.disconnect()
@@ -8503,31 +8545,48 @@ do
       return
     end
     local gen = S.gen
-    local ok, sock = pcall(WebSocket.connect, url)
-    if not ok or not sock then
-      S.note("Friend Sync: server unreachable, retrying...")
-      task.delay(5, function()
-        if S.active and S.gen == gen then S.connect() end
-      end)
-      return
-    end
-    S.sock = sock
-    sock.OnMessage:Connect(function(raw) S.onRaw(raw) end)
-    sock.OnClose:Connect(function()
-      if S.sock == sock then
-        S.sock = nil
-        if S.active and S.gen == gen then
-          S.note("Friend Sync: disconnected, retrying...")
-          task.delay(3, function()
-            if S.active and S.gen == gen then S.connect() end
-          end)
-        end
+    task.spawn(function()
+      local ok, sock = pcall(WebSocket.connect, url)
+      if S.gen ~= gen or not S.active then
+        if ok and sock then pcall(function() sock:Close() end) end
+        return
       end
+      if not ok or not sock then
+        S.note("Friend Sync: server unreachable, retrying...")
+        S.backoff = math.min((S.backoff or 3) * 2, 60)
+        task.delay(S.backoff, function()
+          if S.active and S.gen == gen then S.connect() end
+        end)
+        return
+      end
+      S.sock = sock
+      local openedAt = os.clock()
+      pcall(function()
+        sock.OnMessage:Connect(function(raw) S.onRaw(raw) end)
+      end)
+      pcall(function()
+        sock.OnClose:Connect(function()
+          if S.sock == sock then
+            S.sock = nil
+            if S.active and S.gen == gen then
+              if os.clock() - openedAt > 30 then
+                S.backoff = 3
+              else
+                S.backoff = math.min((S.backoff or 3) * 2, 60)
+              end
+              S.note("Friend Sync: disconnected, retrying...")
+              task.delay(S.backoff, function()
+                if S.active and S.gen == gen then S.connect() end
+              end)
+            end
+          end
+        end)
+      end)
+      S.lastSig = nil
+      S.out({ t = "hello" })
+      task.spawn(S.tick, gen)
+      S.note("Friend Sync: connecting")
     end)
-    S.lastSig = nil
-    S.out({ t = "hello" })
-    task.spawn(S.tick, gen)
-    S.note("Friend Sync: connecting")
   end
   function S.update()
     local want = S.share or S.see
