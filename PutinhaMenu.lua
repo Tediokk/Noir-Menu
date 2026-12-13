@@ -4379,6 +4379,8 @@ v235 = {
   NotifConn2 = nil,
   CardLoopConn = nil,
   CharWatcher = nil,
+  HubOwned = false,
+  LoopGen = 0,
 }
 function v235.updateNametag()
   if not v235.Enabled then
@@ -4388,7 +4390,7 @@ function v235.updateNametag()
     local Nametag_3 = localPlayer2.Character:FindFirstChild("Nametag")
     if Nametag_3 then
       local PlayerName_3 = Nametag_3:FindFirstChild("PlayerName")
-      if PlayerName_3 and PlayerName_3:IsA("TextLabel") then
+      if PlayerName_3 and PlayerName_3:IsA("TextLabel") and PlayerName_3.Text ~= v235.Name then
         PlayerName_3.Text = v235.Name
       end
     end
@@ -4537,10 +4539,33 @@ function v235.installCharacterWatcher()
     v235.setupNotifications()
   end)
 end
+-- Reforco continuo: o jogo reescreve nametag/titulo e o TAB/ESC (CoreGui) as vezes; reaplica enquanto ativo
+function v235.startLoop()
+  v235.LoopGen = v235.LoopGen + 1
+  local gen = v235.LoopGen
+  task.spawn(function()
+    local n = 0
+    while v235.Enabled and v235.LoopGen == gen do
+      pcall(v235.updateNametag)
+      pcall(function()
+        if localPlayer2:GetAttribute("User_Title") ~= v235.Title then v235.updateTitle() end
+      end)
+      n = n + 1
+      if n % 4 == 0 and v232.mask then pcall(v232.mask.rescan) end
+      task.wait(0.5)
+    end
+  end)
+end
 function v235.toggle(p123)
   v235.Enabled = p123 and true or false
   if p123 then
+    v235.startLoop()
+  else
+    v235.LoopGen = v235.LoopGen + 1
+  end
+  if p123 then
     pcall(function()
+      if v235.HubOwned then return end
       local o = v174.Options
       if o.customprotectname and o.customprotectname.Value ~= "" then
         v235.Name = o.customprotectname.Value
@@ -9404,19 +9429,28 @@ v546.CustomProtectGroup:AddToggle("customprotect", {
   Text = "Custom Protect",
   Tooltip = "Independent protect with your own name and title",
   Default = false,
-  Callback = function(value155) v235.toggle(value155) end,
+  Callback = function(value155)
+    if v235.HubOwned and not value155 then return end
+    v235.toggle(value155)
+  end,
 })
 v546.CustomProtectGroup:AddInput("customprotectname", {
   Default = "CUSTOM NAME",
   Text = "Name",
   Placeholder = "CUSTOM NAME",
-  Callback = function(value156) v235.setName(value156) end,
+  Callback = function(value156)
+    if v235.HubOwned then return end
+    v235.setName(value156)
+  end,
 })
 v546.CustomProtectGroup:AddInput("customprotecttitle", {
   Default = "<font color='#00FF00'><b>Custom</b></font>",
   Text = "Title (rich text OK)",
   Placeholder = "<font color='#00FF00'><b>Custom</b></font>",
-  Callback = function(value157) v235.setTitle(value157) end,
+  Callback = function(value157)
+    if v235.HubOwned then return end
+    v235.setTitle(value157)
+  end,
 })
 v546.CustomProtectGroup:AddButton({
   Text = "Apply now",
@@ -10411,7 +10445,7 @@ v546.Hub = {
       if not H.misc.vname then H.misc.vname = true; H.setVisualName(true) else H.applyName() end
       H.status("Visual Name aplicado: " .. tostring(H.vn.name))
     end)
-    note("So aparece pra voce. Usa o mesmo sistema do Custom Protect (nametag, titulo e card).")
+    note("Aparece no nametag, titulo, card, TAB e ESC. Se o Friend Sync estiver ativo, o nome vai pros amigos automaticamente.")
     cur = extra
     header("Extras")
     switch("Sem Screen Shake", "noshake", function(v) H.setNoShake(v) end, false, "Remove o tremor de tela do jogo.")
@@ -10541,6 +10575,7 @@ v546.Hub = {
     if H.setSizeSlider and not fromSlider then pcall(H.setSizeSlider, H.scale) end
   end
   function H.applyName()
+    H.vn.name = tostring(H.vn.name or ""):sub(1, 40)
     if H.pvName then H.pvName.Text = tostring(H.vn.name) end
     if H.pvTitle then H.pvTitle.Text = tostring(H.vn.title) end
     if H.misc.vname then
@@ -10550,12 +10585,14 @@ v546.Hub = {
   function H.setVisualName(on)
     H.misc.vname = on
     if on then
+      v235.HubOwned = true
       pcall(function()
         v235.toggle(true)
         v235.setName(H.vn.name)
         v235.setTitle(H.vn.title)
       end)
     else
+      v235.HubOwned = false
       pcall(function() v235.toggle(false) end)
     end
     H.applyName()
@@ -10892,7 +10929,7 @@ v546.Hub = {
     H.conns = {}
     H.viewConn = nil
     H.unhookAll()
-    if H.misc.vname then pcall(function() v235.toggle(false) end) end
+    if H.misc.vname then v235.HubOwned = false; pcall(function() v235.toggle(false) end) end
     if H.gui then
       local P = _G.PUTINHA
       if P and P.SetGuiEnabled then pcall(P.SetGuiEnabled, H.gui, false) else H.gui.Enabled = false end
