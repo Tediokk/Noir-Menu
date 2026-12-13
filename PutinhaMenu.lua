@@ -4595,6 +4595,7 @@ function v235.toggle(p123)
       v235.CharWatcher = nil
     end
     v235.stopCardLoop()
+    if v232.mask then pcall(v232.mask.rescan) end
     if localPlayer2.Character then
       local Nametag_4 = localPlayer2.Character:FindFirstChild("Nametag")
       if Nametag_4 then
@@ -4661,24 +4662,37 @@ function v232.mask.entries()
   m.cache, m.cacheT = list, now
   return list
 end
+v232.mask.state = setmetatable({}, { __mode = "k" })
 function v232.mask.fix(lbl)
+  local m = v232.mask
   local text = lbl.Text
-  if type(text) ~= "string" or text == "" then return end
-  local list = v232.mask.entries()
-  if #list == 0 then return end
-  local low = text:lower()
-  local changed = false
-  for _, e in ipairs(list) do
-    if low:find(e.lowName, 1, true) or (e.lowDisplay and low:find(e.lowDisplay, 1, true)) then
-      local new, ch = v232.swap(text, e.name, e.plr)
-      if ch then
-        text = new
-        low = text:lower()
-        changed = true
+  if type(text) ~= "string" then return end
+  -- se o texto atual e o que EU coloquei, a base e o original guardado; senao o jogo escreveu um texto novo
+  local st = m.state[lbl]
+  local base = (st and st.applied == text) and st.orig or text
+  local out = base
+  if base ~= "" then
+    local list = m.entries()
+    if #list > 0 then
+      local low = out:lower()
+      for _, e in ipairs(list) do
+        if low:find(e.lowName, 1, true) or (e.lowDisplay and low:find(e.lowDisplay, 1, true)) then
+          local new, ch = v232.swap(out, e.name, e.plr)
+          if ch then
+            out = new
+            low = out:lower()
+          end
+        end
       end
     end
   end
-  if changed then lbl.Text = text end
+  if out == base then
+    m.state[lbl] = nil
+    if text ~= base then lbl.Text = base end -- nome desligado/removido: volta ao original
+  else
+    m.state[lbl] = { orig = base, applied = out }
+    if text ~= out then lbl.Text = out end
+  end
 end
 function v232.mask.hook(lbl)
   local m = v232.mask
@@ -10436,12 +10450,12 @@ v546.Hub = {
     end
     header("Visual Name")
     switch("Ativar Visual Name", "vname", function(v) H.setVisualName(v) end)
-    field("Nome", "name", "seu nome", H.vn, function() H.applyName() end)
-    field("Titulo", "title", "seu titulo", H.vn, function()
-      H.vn.title = tostring(H.vn.title):gsub("<[^>]->", "")
-      H.applyName()
-    end)
+    H.vnDraft = H.vnDraft or { name = H.vn.name, title = H.vn.title }
+    field("Nome", "name", "seu nome", H.vnDraft, function() end)
+    field("Titulo", "title", "seu titulo", H.vnDraft, function() end)
     btn("Aplicar agora", Color3.fromRGB(34, 150, 110), function()
+      H.vn.name = tostring(H.vnDraft.name or ""):sub(1, 40)
+      H.vn.title = (tostring(H.vnDraft.title or ""):gsub("<[^>]->", ""))
       if not H.misc.vname then H.misc.vname = true; H.setVisualName(true) else H.applyName() end
       H.status("Visual Name aplicado: " .. tostring(H.vn.name))
     end)
