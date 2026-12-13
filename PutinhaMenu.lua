@@ -8221,6 +8221,7 @@ do
     remote = {}, jerseyFor = {}, teamName = {}, lastFx = {}, guiConns = {},
     gen = 0, lastSig = nil, lastSent = 0,
     queue = {}, lastNote = {}, needRescan = false, rescanAt = 0, backoff = 3,
+    jerseys = true, vfx = true, settleAt = 0,
   }
   _G.PUTINHA.Share = S
   local Players = game:GetService("Players")
@@ -8230,6 +8231,19 @@ do
     if S.lastNote[msg] and now - S.lastNote[msg] < 8 then return end
     S.lastNote[msg] = now
     pcall(function() v174:Notify(msg) end)
+  end
+  function S.log(msg)
+    pcall(function()
+      if not appendfile then return end
+      if S.logN == nil then
+        S.logN = 0
+        if makefolder then pcall(makefolder, "PutinhaMenu") end
+        if writefile then writefile("PutinhaMenu/friendsync.log", "") end
+      end
+      S.logN = S.logN + 1
+      if S.logN > 800 then return end
+      appendfile("PutinhaMenu/friendsync.log", string.format("%.2f %s\n", os.clock(), msg))
+    end)
   end
   function S.str(v, n)
     if type(v) == "string" and #v <= n then return v end
@@ -8276,6 +8290,7 @@ do
     if m.uid == Players.LocalPlayer.UserId or m.room ~= S.room() then return end
     if not S.see then return end
     local uid = m.uid
+    S.log("msg " .. tostring(m.t) .. " uid=" .. tostring(uid))
     if m.t == "state" then
       if not S.remote[uid] then
         local n = 0
@@ -8328,7 +8343,9 @@ do
   end
   function S.playSpike(uid, effect)
     if effect ~= "SpecialChargeSpikeVFX" and effect ~= "HidariSpikeVFX" then return end
+    if not S.vfx or os.clock() < S.settleAt then return end
     if not firesignal or not effects or S.limited(uid, "spike", 0.15) then return end
+    S.log("spike " .. tostring(uid))
     local plr = Players:GetPlayerByUserId(uid)
     local char = plr and plr.Character
     if not char then return end
@@ -8340,7 +8357,9 @@ do
   end
   function S.playKazana(uid, name)
     if name ~= "KazanaBlue" and name ~= "KazanaWhite" then return end
+    if not S.vfx or os.clock() < S.settleAt then return end
     if S.limited(uid, "kazana", 0.35) then return end
+    S.log("kazana " .. tostring(uid))
     local plr = Players:GetPlayerByUserId(uid)
     local char = plr and plr.Character
     if not char or not char.PrimaryPart then return end
@@ -8355,9 +8374,10 @@ do
     end)
   end
   function S.applyJersey(plr, char, id)
+    S.log("jersey wait " .. tostring(plr.UserId))
     char:WaitForChild("UpperTorso", 10)
-    task.wait(1)
-    if plr.Character ~= char then return end
+    task.wait(3)
+    if not (S.jerseys and S.active) or plr.Character ~= char then return end
     local ok, J = pcall(require, replicatedStorage.Tools.Jersey)
     if not ok or type(J) ~= "table" or not J.set then return end
     if not S.teamName[plr.UserId] then
@@ -8375,15 +8395,18 @@ do
         end
       end
     end
+    S.log("jersey set " .. tostring(plr.UserId))
     pcall(J.set, {
       Player = plr, Character = char, Id = id, TeamName = S.teamName[plr.UserId],
     })
+    S.log("jersey done " .. tostring(plr.UserId))
   end
   function S.apply(uid)
     local st = S.remote[uid]
     local plr = Players:GetPlayerByUserId(uid)
     if not st or not plr then return end
     if st.title and st.title ~= "" and plr:GetAttribute("User_Title") ~= st.title then
+      S.log("apply title " .. tostring(uid))
       plr:SetAttribute("User_Title", st.title)
     end
     local char = plr.Character
@@ -8421,7 +8444,7 @@ do
         end
       end
     end
-    if st.jersey then
+    if st.jersey and S.jerseys then
       local j = S.jerseyFor[uid]
       if not j or j.char ~= char or j.id ~= st.jersey then
         S.jerseyFor[uid] = { char = char, id = st.jersey }
@@ -8473,13 +8496,31 @@ do
     args[1] = copy
   end
   function S.install()
+    S.log("install begin")
     local ok, HitGround = pcall(function()
       return replicatedStorage.Packages._Index["sleitnick_knit@1.7.0"].knit.Services.BallService.RE.HitGround
     end)
-    if ok and HitGround and not HG.own then HG.wrap(HitGround) end
+    if ok and HitGround and not HG.own then
+      S.log("HG.wrap begin")
+      HG.wrap(HitGround)
+      S.log("HG.wrap end")
+    end
     HG.friendHook = S.hitHook
-    if not v228.CH.own then v228.CH.wrap() end
+    if not v228.CH.own then
+      S.log("CH.wrap begin")
+      v228.CH.wrap()
+      S.log("CH.wrap end")
+    end
     v228.CH.friendHook = S.cardHook
+    if not S.charHooked then
+      S.charHooked = true
+      pcall(function()
+        Players.LocalPlayer.CharacterAdded:Connect(function()
+          S.settleAt = os.clock() + 4
+        end)
+      end)
+    end
+    S.log("install end")
   end
   function S.uninstall()
     HG.friendHook = nil
@@ -8506,14 +8547,16 @@ do
               S.out(st)
             end
           end
-          if S.see then
+          if S.see and os.clock() >= S.settleAt then
             for uid in pairs(S.remote) do pcall(S.apply, uid) end
           end
         end
         if S.needRescan and os.clock() - S.rescanAt > 1 then
           S.needRescan = false
           S.rescanAt = os.clock()
+          S.log("rescan begin")
           if v232.mask then pcall(v232.mask.rescan) end
+          S.log("rescan end")
         end
       end)
       task.wait(0.2)
@@ -8546,7 +8589,9 @@ do
     end
     local gen = S.gen
     task.spawn(function()
+      S.log("ws connect begin")
       local ok, sock = pcall(WebSocket.connect, url)
+      S.log("ws connect end ok=" .. tostring(ok))
       if S.gen ~= gen or not S.active then
         if ok and sock then pcall(function() sock:Close() end) end
         return
@@ -8560,6 +8605,7 @@ do
         return
       end
       S.sock = sock
+      S.settleAt = os.clock() + 3
       local openedAt = os.clock()
       pcall(function()
         sock.OnMessage:Connect(function(raw) S.onRaw(raw) end)
@@ -8574,6 +8620,7 @@ do
               else
                 S.backoff = math.min((S.backoff or 3) * 2, 60)
               end
+              S.log("ws closed")
               S.note("Friend Sync: disconnected, retrying...")
               task.delay(S.backoff, function()
                 if S.active and S.gen == gen then S.connect() end
