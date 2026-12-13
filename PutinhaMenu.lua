@@ -7685,7 +7685,7 @@ function HG.inCourt(position)
       local valid, inside = pcall(Physics.isPositionInCourt, position, courtlines, radius, nil)
       if valid then
         if inside == true then return true end
-        local tol = radius + 0.35
+        local tol = radius
         local offs = {
           Vector3.new(tol, 0, 0), Vector3.new(-tol, 0, 0), Vector3.new(0, 0, tol), Vector3.new(0, 0, -tol),
           Vector3.new(tol, 0, tol), Vector3.new(-tol, 0, tol), Vector3.new(tol, 0, -tol), Vector3.new(-tol, 0, -tol),
@@ -7701,7 +7701,7 @@ function HG.inCourt(position)
   local map = workspaceService:FindFirstChild("Map")
   local court = map and map:FindFirstChild("Court")
   if court then
-    local tol = HG.ballRadius() + 0.35
+    local tol = HG.ballRadius()
     local half = court.Size * 0.5 + Vector3.new(tol, 0, tol)
     return math.abs(position.X - court.Position.X) <= half.X
       and math.abs(position.Z - court.Position.Z) <= half.Z
@@ -7736,10 +7736,20 @@ function HG.onOpponentSide(position, player)
   end
   return (position.Z - netZ) * sign > 0
 end
+function HG.logPixel(position)
+  local map = workspaceService:FindFirstChild("Map")
+  local court = map and map:FindFirstChild("Court")
+  if court then
+    local offset = position - court.Position
+    local over = math.max(math.abs(offset.X) - court.Size.X * 0.5, math.abs(offset.Z) - court.Size.Z * 0.5)
+    print(string.format("[pixel] passou=%.2f raio=%.2f dentro=%s", over, HG.ballRadius(), tostring(HG.inCourt(position))))
+  end
+end
 function HG.isMyPoint(position, player)
   if typeof(position) ~= "Vector3" then
     return false
   end
+  HG.logPixel(position)
   return HG.inCourt(position) and HG.onOpponentSide(position, player)
 end
 function HG.remember(args)
