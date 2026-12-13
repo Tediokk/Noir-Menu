@@ -7661,53 +7661,6 @@ function HG.involved(args)
   end
   return false
 end
-function HG.ballRadius()
-  for _, m in ipairs(workspaceService:GetChildren()) do
-    if m:IsA("Model") and m.Name:match("^CLIENT_BALL_%d+$") then
-      local part = m:FindFirstChildWhichIsA("BasePart", true)
-      if part then
-        HG.radius = math.clamp(part.Size.X * 0.5, 0.6, 2)
-        break
-      end
-    end
-  end
-  return HG.radius or 1
-end
-function HG.inCourt(position)
-  if typeof(position) ~= "Vector3" then
-    return false
-  end
-  local Physics = v255.physics and v255.physics()
-  if Physics and Physics._getCourtlines and Physics.isPositionInCourt then
-    local ok, courtlines = pcall(Physics._getCourtlines)
-    if ok and courtlines then
-      local radius = HG.ballRadius()
-      local valid, inside = pcall(Physics.isPositionInCourt, position, courtlines, radius, nil)
-      if valid then
-        if inside == true then return true end
-        local tol = radius
-        local offs = {
-          Vector3.new(tol, 0, 0), Vector3.new(-tol, 0, 0), Vector3.new(0, 0, tol), Vector3.new(0, 0, -tol),
-          Vector3.new(tol, 0, tol), Vector3.new(-tol, 0, tol), Vector3.new(tol, 0, -tol), Vector3.new(-tol, 0, -tol),
-        }
-        for _, o in ipairs(offs) do
-          local v2, in2 = pcall(Physics.isPositionInCourt, position + o, courtlines, 0, nil)
-          if v2 and in2 == true then return true end
-        end
-        return false
-      end
-    end
-  end
-  local map = workspaceService:FindFirstChild("Map")
-  local court = map and map:FindFirstChild("Court")
-  if court then
-    local tol = HG.ballRadius()
-    local half = court.Size * 0.5 + Vector3.new(tol, 0, tol)
-    return math.abs(position.X - court.Position.X) <= half.X
-      and math.abs(position.Z - court.Position.Z) <= half.Z
-  end
-  return false
-end
 function HG.opponentSide(player)
   player = player or localPlayer2
   local map = workspaceService:FindFirstChild("Map")
@@ -7736,99 +7689,59 @@ function HG.onOpponentSide(position, player)
   end
   return (position.Z - netZ) * sign > 0
 end
-function HG.logPixel(position)
-  local map = workspaceService:FindFirstChild("Map")
-  local court = map and map:FindFirstChild("Court")
-  if court then
-    local offset = position - court.Position
-    local over = math.max(math.abs(offset.X) - court.Size.X * 0.5, math.abs(offset.Z) - court.Size.Z * 0.5)
-    print(string.format("[pixel] passou=%.2f raio=%.2f dentro=%s", over, HG.ballRadius(), tostring(HG.inCourt(position))))
-  end
-end
-function HG.isMyPoint(position, player)
-  if typeof(position) ~= "Vector3" then
+-- isOut vem do servidor (3o argumento do HitGround)
+function HG.isMyPoint(position, isOut, player)
+  if typeof(position) ~= "Vector3" or isOut == true then
     return false
   end
-  HG.logPixel(position)
-  return HG.inCourt(position) and HG.onOpponentSide(position, player)
+  return HG.onOpponentSide(position, player)
 end
 function HG.remember(args)
-  local copy = { n = args.n }
-  for i = 1, args.n do
-    copy[i] = args[i]
+  HG.history = HG.history or {}
+  table.insert(HG.history, { spot = args[1], hard = args[2], effect = args[5] })
+  if #HG.history > 10 then
+    table.remove(HG.history, 1)
   end
-  HG.last = { args = copy, spot = args[1], t = os.clock() }
 end
-function HG.replayEffect(position)
-  local saved = HG.last.args
-  local a = table.move(saved, 1, saved.n, 1, { n = saved.n })
-  a[1] = position
-  if HG.orig then
-    for _, h in ipairs(HG.orig) do
-      task.spawn(h.fn, table.unpack(a, 1, a.n))
+-- o replay chama HitGround.play com o efeito original; troca pelo do seu ponto
+function HG.replayData(data)
+  if type(data) ~= "table" or not data.IsReplay or not v202 or typeof(data.Position) ~= "Vector3" then
+    return data
+  end
+  local history = HG.history or {}
+  for i = #history, 1, -1 do
+    local point = history[i]
+    if (point.spot - data.Position).Magnitude <= 1 then
+      local copy = table.clone(data)
+      copy.ScoreEffect = point.effect
+      copy.IsHardHit = point.hard
+      copy.Character = copy.Character or localPlayer2.Character
+      return copy
     end
-  elseif HG.legacy and firesignal then
-    local remote = replicatedStorage.Packages._Index["sleitnick_knit@1.7.0"].knit.Services.BallService.RE.HitGround
-    firesignal(remote.OnClientEvent, table.unpack(a, 1, a.n))
   end
-end
-function HG.isMe(actor)
-  if actor == nil then
-    return false
-  end
-  if actor == localPlayer2 or actor == localPlayer2.UserId then
-    return true
-  end
-  local text = tostring(actor)
-  return text == localPlayer2.Name or text == tostring(localPlayer2.UserId)
-end
-function HG.onReplayFrame(plan, t)
-  if type(plan) ~= "table" or not plan.LandTime or not plan.LandPosition then
-    return
-  end
-  local state = HG.plans[plan]
-  if not state then
-    state = { done = false }
-    HG.plans[plan] = state
-    print("[replay] clipe: hitter=" .. tostring(plan.Hitter) .. " meu=" .. tostring(HG.isMe(plan.Hitter)))
-  end
-  if t < plan.LandTime then
-    state.done = false
-    return
-  end
-  local last = HG.last
-  if state.done or not last or not v202 or os.clock() - last.t > 120 then
-    return
-  end
-  state.done = true
-  if HG.isMe(plan.Hitter) then
-    HG.replayEffect(plan.LandPosition)
-  end
+  return data
 end
 function HG.watchReplay()
-  if HG.shots then
+  if HG.landing then
     return
   end
-  local ok, shots = pcall(function()
-    return require(replicatedStorage.Common.Replay.Shots)
+  local ok, landing = pcall(function()
+    return require(game:GetService("ReplicatedFirst").Controllers.GameController.Effects.Registry.HitGround)
   end)
-  if not ok or type(shots) ~= "table" or type(shots.evaluate) ~= "function" then
-    warn("[replay] modulo Shots indisponivel")
+  if not ok or type(landing) ~= "table" or type(landing.play) ~= "function" then
     return
   end
-  local original = shots.evaluate
-  HG.plans = setmetatable({}, { __mode = "k" })
+  local original = landing.play
   local hooked, err = pcall(function()
-    shots.evaluate = function(plan, clip, t, ...)
-      task.spawn(HG.onReplayFrame, plan, t)
-      return original(plan, clip, t, ...)
+    landing.play = function(data, ...)
+      local safe, changed = pcall(HG.replayData, data)
+      return original(safe and changed or data, ...)
     end
   end)
   if not hooked then
-    warn("[replay] nao foi possivel enganchar: " .. tostring(err))
     return
   end
-  HG.shots, HG.shotsOriginal = shots, original
+  HG.landing, HG.landingPlay = landing, original
 end
 function HG.wrap(remote)
   if HG.own then
@@ -7857,7 +7770,7 @@ function HG.wrap(remote)
   HG.orig = handlers
   HG.own = remote.OnClientEvent:Connect(function(...)
     local args = table.pack(...)
-    if v202 and HG.involved(args) and HG.isMyPoint(args[1]) then
+    if v202 and HG.involved(args) and HG.isMyPoint(args[1], args[3]) then
       if v238 and v238.EffectEnabled and f50 then
         local okr, rolled = pcall(f50, "ScoreEffect")
         if okr and rolled then scoreEffect = rolled end
@@ -7919,7 +7832,7 @@ local function f113()
       return
     elseif not v202 then
       return
-    elseif not HG.isMyPoint(p208) then
+    elseif not HG.isMyPoint(p208, false) then
       v203 = false
       v204 = false
       return
@@ -7970,11 +7883,11 @@ local function f113()
   end)
 end
 local function f115()
-  if HG.shots then
-    HG.shots.evaluate = HG.shotsOriginal
-    HG.shots, HG.shotsOriginal = nil, nil
+  if HG.landing then
+    HG.landing.play = HG.landingPlay
+    HG.landing, HG.landingPlay = nil, nil
   end
-  HG.last = nil
+  HG.history = nil
   if not (_G.PUTINHA.Share and _G.PUTINHA.Share.active) then
     HG.unwrap()
   end
@@ -8505,7 +8418,7 @@ do
             break
           end
         end
-        if involved and HG.isMyPoint(args[1], plr) then
+        if involved and HG.isMyPoint(args[1], args[3], plr) then
           if eff == "GroundHit1" or eff == "GroundHit2" then
             args[2] = (eff == "GroundHit2")
             args[5] = nil
