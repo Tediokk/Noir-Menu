@@ -10933,8 +10933,8 @@ do
 end
 do
   local P = _G.PUTINHA
-  local Players = game:GetService("Players")
-  local R = { BR_MAX_PING = 100, SHOW_TIME = 5, busy = false }
+  local HttpService = game:GetService("HttpService")
+  local R = { SHOW_TIME = 5, busy = false }
   P.ServerRegion = R
   local gui
   function R.hide()
@@ -10969,53 +10969,112 @@ do
       if gui == g then R.hide() end
     end)
   end
-  local function measure()
-    local lp, samples = Players.LocalPlayer, {}
-    for _ = 1, 32 do
-      local ok, v = pcall(function() return lp:GetNetworkPing() end)
-      if ok and type(v) == "number" and v > 0 then samples[#samples + 1] = v * 1000 end
-      if #samples >= 8 then break end
-      task.wait(0.25)
+  local BR_REGION = "Sao Paulo, BR"
+  local RANGES = {}
+  for region, list in pairs({
+    [BR_REGION] = { "128.116.86" },
+    ["Seattle, WA"] = { "128.116.115" },
+    ["Los Angeles, CA"] = { "128.116.116", "128.116.1", "128.116.63" },
+    ["San Jose, CA"] = { "128.116.117", "209.206.42", "209.206.43" },
+    ["Dallas, TX"] = { "128.116.95" },
+    ["Chicago, IL"] = { "128.116.101", "128.116.48" },
+    ["Atlanta, GA"] = { "128.116.22", "128.116.99" },
+    ["Miami, FL"] = { "128.116.45", "128.116.127" },
+    ["Ashburn, VA"] = { "128.116.102", "128.116.53" },
+    ["New York, NY"] = { "128.116.32" },
+    ["London, UK"] = { "128.116.33", "128.116.119" },
+    ["Amsterdam, NL"] = { "128.116.21" },
+    ["Paris, FR"] = { "128.116.4", "128.116.122" },
+    ["Frankfurt, DE"] = { "128.116.5", "128.116.44", "128.116.123" },
+    ["Warsaw, PL"] = { "128.116.31", "128.116.124" },
+    ["Mumbai, IN"] = { "128.116.104" },
+    ["Tokyo, JP"] = { "128.116.55", "128.116.120" },
+    ["Singapore"] = { "128.116.50", "128.116.97" },
+    ["Hong Kong"] = { "128.116.30", "128.116.118" },
+    ["Sydney, AU"] = { "128.116.51" },
+  }) do
+    for _, prefix in ipairs(list) do RANGES[prefix] = region end
+  end
+  local WARN, GOOD = Color3.fromRGB(255, 170, 60), Color3.fromRGB(80, 220, 120)
+  local function fetchIp()
+    local send = request or http_request or (syn and syn.request) or (http and http.request) or (fluxus and fluxus.request)
+    if not send then return nil, "no HTTP function" end
+    if game.JobId == "" then return nil, "no server id" end
+    local body = HttpService:JSONEncode({
+      placeId = game.PlaceId,
+      isTeleport = false,
+      gameId = game.JobId,
+      gameJoinAttemptId = HttpService:GenerateGUID(false),
+    })
+    local function post(token)
+      local headers = {
+        ["Content-Type"] = "application/json",
+        ["User-Agent"] = "Roblox/WinInet",
+        ["Referer"] = "https://www.roblox.com/games/" .. game.PlaceId .. "/",
+        ["Origin"] = "https://www.roblox.com",
+      }
+      if token then headers["X-CSRF-TOKEN"] = token end
+      return send({
+        Url = "https://gamejoin.roblox.com/v1/join-game-instance",
+        Method = "POST",
+        Headers = headers,
+        Body = body,
+      })
     end
-    if #samples == 0 then return nil end
-    table.sort(samples)
-    return samples[math.ceil(#samples / 2)]
+    local ok, res = pcall(post)
+    if not ok or type(res) ~= "table" then return nil, "request failed" end
+    if res.StatusCode == 403 then
+      local token
+      for k, v in pairs(res.Headers or {}) do
+        if string.lower(tostring(k)) == "x-csrf-token" then token = v end
+      end
+      if token then
+        ok, res = pcall(post, token)
+        if not ok or type(res) ~= "table" then return nil, "request failed" end
+      end
+    end
+    if res.StatusCode == 401 or res.StatusCode == 403 then return nil, "Roblox login not detected" end
+    local okJson, data = pcall(function() return HttpService:JSONDecode(res.Body or "") end)
+    if not okJson or type(data) ~= "table" then return nil, "bad response " .. tostring(res.StatusCode) end
+    local js = data.joinScript
+    if type(js) ~= "table" then return nil, tostring(data.message or "no join data") end
+    local ep = js.UdmuxEndpoints
+    local ip = type(ep) == "table" and ep[1] and ep[1].Address or js.MachineAddress
+    if type(ip) ~= "string" or ip == "" then return nil, "server IP not found" end
+    return ip
   end
   function R.run()
     if R.busy then return end
     R.busy = true
     local ok, err = pcall(function()
-      local ms = measure()
-      if not ms then
-        show("Servidor: regiao indisponivel", Color3.fromRGB(255, 170, 60))
+      local ip, reason = fetchIp()
+      if not ip then
+        warn("[NoirMenu] server region: " .. tostring(reason))
+        show("Server: region unavailable (" .. tostring(reason) .. ")", WARN)
         return
       end
-      local country
-      pcall(function()
-        country = game:GetService("LocalizationService"):GetCountryRegionForPlayerAsync(Players.LocalPlayer)
-      end)
-      local ping = string.format("%d ms", math.floor(ms + 0.5))
-      if country and country ~= "BR" then
-        show("Servidor: regiao indeterminada (conta fora do Brasil) | " .. ping, Color3.fromRGB(255, 170, 60))
-      elseif ms <= R.BR_MAX_PING then
-        show("Servidor brasileiro | " .. ping, Color3.fromRGB(80, 220, 120))
+      local region = RANGES[ip:match("^(%d+%.%d+%.%d+)%.%d+$") or ""]
+      if region == BR_REGION then
+        show("Brazilian server | " .. region, GOOD)
+      elseif region then
+        show("Foreign server (outside Brazil) | " .. region, WARN)
       else
-        show("Servidor gringo (fora do Brasil) | " .. ping, Color3.fromRGB(255, 170, 60))
+        show("Server: region unknown | " .. ip, WARN)
       end
     end)
     R.busy = false
-    if not ok then warn("[PutinhaMenu] server region: " .. tostring(err)) end
+    if not ok then warn("[NoirMenu] server region: " .. tostring(err)) end
   end
   table.insert(P.UnloadHooks, R.hide)
 end
 v546.RegionGroup = v545.Misc:AddRightGroupbox("Server Region")
 v546.RegionGroup:AddToggle("serverregion", {
-  Text = "Detectar regiao ao executar",
-  Tooltip = "Ao executar o script, mostra no canto superior direito se o servidor e brasileiro ou gringo (5s)",
+  Text = "Detect region on execute",
+  Tooltip = "On execute, shows in the top right corner whether the server is Brazilian or foreign (5s)",
   Default = true,
 })
 v546.RegionGroup:AddButton({
-  Text = "Verificar agora",
+  Text = "Check now",
   Func = function() task.spawn(_G.PUTINHA.ServerRegion.run) end,
 })
 v546.FarmGroup = v545.Misc:AddLeftGroupbox("Auto Farm")
