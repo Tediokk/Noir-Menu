@@ -10933,149 +10933,95 @@ do
 end
 do
   local P = _G.PUTINHA
-  local HttpService = game:GetService("HttpService")
-  local R = { SHOW_TIME = 5, busy = false }
-  P.ServerRegion = R
-  local gui
-  function R.hide()
-    if gui then pcall(function() gui:Destroy() end) gui = nil end
+  local UIS = game:GetService("UserInputService")
+  local Stats = game:GetService("Stats")
+  local H = {}
+  P.PingHud = H
+  local gui, label, stroke, conns
+  local pos = UDim2.new(1, -10, 0, 10)
+  function H.hide()
+    if conns then
+      for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
+      conns = nil
+    end
+    if gui then pcall(function() gui:Destroy() end) end
+    gui, label, stroke = nil, nil, nil
   end
-  local function show(text, color)
-    R.hide()
+  function H.show()
+    if gui then return end
+    local theme = v174.Theme or P.mkTheme()
     local g = Instance.new("ScreenGui")
     g.Name = P.RandName()
     g.ResetOnSpawn = false
     g.DisplayOrder = 999
-    local label = Instance.new("TextLabel")
-    label.AnchorPoint = Vector2.new(1, 0)
-    label.Position = UDim2.new(1, -10, 0, 10)
-    label.AutomaticSize = Enum.AutomaticSize.XY
-    label.Size = UDim2.fromOffset(0, 0)
-    label.BackgroundColor3 = Color3.fromRGB(12, 12, 16)
-    label.BackgroundTransparency = 0.2
-    label.BorderSizePixel = 0
-    label.Font = Enum.Font.GothamMedium
-    label.TextSize = 15
-    label.TextColor3 = color
-    label.Text = text
-    label.Parent = g
-    Instance.new("UICorner", label).CornerRadius = UDim.new(0, 6)
-    local pad = Instance.new("UIPadding", label)
-    pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 12), UDim.new(0, 12)
-    pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 8)
+    local l = Instance.new("TextLabel")
+    l.AnchorPoint = Vector2.new(1, 0)
+    l.Position = pos
+    l.AutomaticSize = Enum.AutomaticSize.X
+    l.Size = UDim2.fromOffset(0, 18)
+    l.BackgroundColor3 = theme.Sunken
+    l.BackgroundTransparency = 0.15
+    l.BorderSizePixel = 0
+    l.Active = true
+    l.Font = Enum.Font.GothamBold
+    l.TextSize = 11
+    l.TextColor3 = theme.AccentSoft
+    l.Text = "-- ms"
+    l.Parent = g
+    Instance.new("UICorner", l).CornerRadius = UDim.new(1, 0)
+    local pad = Instance.new("UIPadding", l)
+    pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 8), UDim.new(0, 8)
+    local s = Instance.new("UIStroke", l)
+    s.Thickness = 1
+    s.Color = theme.Line
+    s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
     P.SafeParent(g)
-    gui = g
-    task.delay(R.SHOW_TIME, function()
-      if gui == g then R.hide() end
-    end)
-  end
-  local BR_REGION = "Sao Paulo, BR"
-  local RANGES = {}
-  for region, list in pairs({
-    [BR_REGION] = { "128.116.86" },
-    ["Seattle, WA"] = { "128.116.115" },
-    ["Los Angeles, CA"] = { "128.116.116", "128.116.1", "128.116.63" },
-    ["San Jose, CA"] = { "128.116.117", "209.206.42", "209.206.43" },
-    ["Dallas, TX"] = { "128.116.95" },
-    ["Chicago, IL"] = { "128.116.101", "128.116.48" },
-    ["Atlanta, GA"] = { "128.116.22", "128.116.99" },
-    ["Miami, FL"] = { "128.116.45", "128.116.127" },
-    ["Ashburn, VA"] = { "128.116.102", "128.116.53" },
-    ["New York, NY"] = { "128.116.32" },
-    ["London, UK"] = { "128.116.33", "128.116.119" },
-    ["Amsterdam, NL"] = { "128.116.21" },
-    ["Paris, FR"] = { "128.116.4", "128.116.122" },
-    ["Frankfurt, DE"] = { "128.116.5", "128.116.44", "128.116.123" },
-    ["Warsaw, PL"] = { "128.116.31", "128.116.124" },
-    ["Mumbai, IN"] = { "128.116.104" },
-    ["Tokyo, JP"] = { "128.116.55", "128.116.120" },
-    ["Singapore"] = { "128.116.50", "128.116.97" },
-    ["Hong Kong"] = { "128.116.30", "128.116.118" },
-    ["Sydney, AU"] = { "128.116.51" },
-  }) do
-    for _, prefix in ipairs(list) do RANGES[prefix] = region end
-  end
-  local WARN, GOOD = Color3.fromRGB(255, 170, 60), Color3.fromRGB(80, 220, 120)
-  local function fetchIp()
-    local send = request or http_request or (syn and syn.request) or (http and http.request) or (fluxus and fluxus.request)
-    if not send then return nil, "no HTTP function" end
-    if game.JobId == "" then return nil, "no server id" end
-    local body = HttpService:JSONEncode({
-      placeId = game.PlaceId,
-      isTeleport = false,
-      gameId = game.JobId,
-      gameJoinAttemptId = HttpService:GenerateGUID(false),
-    })
-    local function post(token)
-      local headers = {
-        ["Content-Type"] = "application/json",
-        ["User-Agent"] = "Roblox/WinInet",
-        ["Referer"] = "https://www.roblox.com/games/" .. game.PlaceId .. "/",
-        ["Origin"] = "https://www.roblox.com",
-      }
-      if token then headers["X-CSRF-TOKEN"] = token end
-      return send({
-        Url = "https://gamejoin.roblox.com/v1/join-game-instance",
-        Method = "POST",
-        Headers = headers,
-        Body = body,
-      })
-    end
-    local ok, res = pcall(post)
-    if not ok or type(res) ~= "table" then return nil, "request failed" end
-    if res.StatusCode == 403 then
-      local token
-      for k, v in pairs(res.Headers or {}) do
-        if string.lower(tostring(k)) == "x-csrf-token" then token = v end
-      end
-      if token then
-        ok, res = pcall(post, token)
-        if not ok or type(res) ~= "table" then return nil, "request failed" end
-      end
-    end
-    if res.StatusCode == 401 or res.StatusCode == 403 then return nil, "Roblox login not detected" end
-    local okJson, data = pcall(function() return HttpService:JSONDecode(res.Body or "") end)
-    if not okJson or type(data) ~= "table" then return nil, "bad response " .. tostring(res.StatusCode) end
-    local js = data.joinScript
-    if type(js) ~= "table" then return nil, tostring(data.message or "no join data") end
-    local ep = js.UdmuxEndpoints
-    local ip = type(ep) == "table" and ep[1] and ep[1].Address or js.MachineAddress
-    if type(ip) ~= "string" or ip == "" then return nil, "server IP not found" end
-    return ip
-  end
-  function R.run()
-    if R.busy then return end
-    R.busy = true
-    local ok, err = pcall(function()
-      local ip, reason = fetchIp()
-      if not ip then
-        warn("[NoirMenu] server region: " .. tostring(reason))
-        show("Server: region unavailable (" .. tostring(reason) .. ")", WARN)
-        return
-      end
-      local region = RANGES[ip:match("^(%d+%.%d+%.%d+)%.%d+$") or ""]
-      if region == BR_REGION then
-        show("Brazilian server | " .. region, GOOD)
-      elseif region then
-        show("Foreign server (outside Brazil) | " .. region, WARN)
-      else
-        show("Server: region unknown | " .. ip, WARN)
+    pcall(function() P.TrackGui(g) end)
+    gui, label, stroke = g, l, s
+    local drag, start, orig
+    conns = {
+      l.InputBegan:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+          drag, start, orig = true, i.Position, l.Position
+          i.Changed:Connect(function()
+            if i.UserInputState == Enum.UserInputState.End then drag = false end
+          end)
+        end
+      end),
+      UIS.InputChanged:Connect(function(i)
+        if drag and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+          local d = i.Position - start
+          pos = UDim2.new(orig.X.Scale, orig.X.Offset + d.X, orig.Y.Scale, orig.Y.Offset + d.Y)
+          l.Position = pos
+        end
+      end),
+    }
+    task.spawn(function()
+      while gui == g do
+        local ok, v = pcall(function() return Stats.Network.ServerStatsItem["Data Ping"]:GetValue() end)
+        l.Text = ok and (math.floor(v + 0.5) .. " ms") or "-- ms"
+        task.wait(0.5)
       end
     end)
-    R.busy = false
-    if not ok then warn("[NoirMenu] server region: " .. tostring(err)) end
   end
-  table.insert(P.UnloadHooks, R.hide)
+  if v174.ThemeListeners then
+    table.insert(v174.ThemeListeners, function(theme)
+      if not label then return end
+      label.BackgroundColor3 = theme.Sunken
+      label.TextColor3 = theme.AccentSoft
+      stroke.Color = theme.Line
+    end)
+  end
+  table.insert(P.UnloadHooks, H.hide)
 end
-v546.RegionGroup = v545.Misc:AddRightGroupbox("Server Region")
-v546.RegionGroup:AddToggle("serverregion", {
-  Text = "Detect region on execute",
-  Tooltip = "On execute, shows in the top right corner whether the server is Brazilian or foreign (5s)",
+v546.PingGroup = v545.Misc:AddRightGroupbox("Ping")
+v546.PingGroup:AddToggle("pinghud", {
+  Text = "Ping display",
+  Tooltip = "Small draggable ping counter on screen",
   Default = true,
-})
-v546.RegionGroup:AddButton({
-  Text = "Check now",
-  Func = function() task.spawn(_G.PUTINHA.ServerRegion.run) end,
+  Callback = function(value)
+    if value then _G.PUTINHA.PingHud.show() else _G.PUTINHA.PingHud.hide() end
+  end,
 })
 v546.FarmGroup = v545.Misc:AddLeftGroupbox("Auto Farm")
 v546.FarmGroup:AddToggle("autofarm", {
@@ -11915,7 +11861,7 @@ do
       },
       Misc = {
         left = { "Auto Farm", "Auto Style Spin", "Auto Ability Spin" },
-        right = { "Performance", "Data", "Server Region" },
+        right = { "Performance", "Data", "Ping" },
       },
       GameJoin = {
         left = { "Game Modes" },
@@ -11993,8 +11939,8 @@ do
   f132()
   v174:Notify("Noir Menu loaded successfully!")
   task.spawn(function()
-    local t = toggles and toggles.serverregion
-    if t and t.Value then _G.PUTINHA.ServerRegion.run() end
+    local t = toggles and toggles.pinghud
+    if t and t.Value then _G.PUTINHA.PingHud.show() end
   end)
   task.spawn(function() while task.wait(30) do local ok,s=pcall(function() return game:HttpGet("https://raw.githubusercontent.com/Tediokk/PutinhaMenu.lua/main/status.txt?t="..os.time()) end) if ok and type(s)=="string" and s:lower():match("^%s*off") then game:GetService("Players").LocalPlayer:Kick("Script em manutenção. Volte mais tarde!") break end end end)
 end
