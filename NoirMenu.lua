@@ -1,15 +1,15 @@
 do
   local Players = game:GetService("Players")
-  local url = "https://raw.githubusercontent.com/Tediokk/PutinhaMenu.lua/main/status.txt?t=" .. os.time()
+  local url = "https://raw.githubusercontent.com/Tediokk/Noir-Menu/main/status.txt?t=" .. os.time()
   local ok, body = pcall(function() return game:HttpGet(url, true) end)
   if ok and type(body) == "string" and body:lower():match("^%s*off") then
     Players.LocalPlayer:Kick("Script em manutenção. Volte mais tarde!")
     return
   end
 end
-_G.PUTINHA = _G.PUTINHA or {}
+_G.NOIR = _G.NOIR or {}
 do
-  local P = _G.PUTINHA
+  local P = _G.NOIR
   function P.ncMT()
     if P._nc then return P._nc end
     local fake = {}
@@ -56,7 +56,7 @@ do
   end
 end
 do
-  local P = _G.PUTINHA
+  local P = _G.NOIR
   local list, seen, prior, ours, conns, parents = {}, {}, {}, {}, {}, {}
   local hidden = false
   P.Session = nil
@@ -156,7 +156,7 @@ do
   end
 end
 do
-  local P = _G.PUTINHA
+  local P = _G.NOIR
   local Players = game:GetService("Players")
   local chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
   function P.RandName(n)
@@ -184,7 +184,7 @@ do
   end
 end
 do
-  local P = _G.PUTINHA
+  local P = _G.NOIR
   function P.mkTheme()
     local g = Color3.fromRGB
     return {
@@ -204,7 +204,7 @@ do
   end
 end
 do
-  local P = _G.PUTINHA
+  local P = _G.NOIR
   local IMAGES = {
     Noir = [[
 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]],
@@ -249,10 +249,10 @@ do
     local ok, res = pcall(function()
       local asset = getcustomasset or getsynasset
       if not (writefile and asset) then error("executor sem writefile/getcustomasset", 0) end
-      if makefolder and isfolder and not isfolder("PutinhaMenu") then
-        makefolder("PutinhaMenu")
+      if makefolder and isfolder and not isfolder("NoirMenu") then
+        makefolder("NoirMenu")
       end
-      local path = "PutinhaMenu/noir_" .. string.lower(name) .. ".jpg"
+      local path = "NoirMenu/noir_" .. string.lower(name) .. ".jpg"
       writefile(path, decode(b64))
       if isfile and not isfile(path) then error("arquivo da imagem nao foi gravado", 0) end
       return asset(path)
@@ -303,9 +303,9 @@ do
     end)
   end
 end
-_G.PUTINHA.UnloadHooks = {}
+_G.NOIR.UnloadHooks = {}
 do
-  local P = _G.PUTINHA
+  local P = _G.NOIR
   local Players = game:GetService("Players")
   local UIS = game:GetService("UserInputService")
   local RunService = game:GetService("RunService")
@@ -317,7 +317,7 @@ do
   local function finished(i)
     return i.UserInputState == Enum.UserInputState.End or i.UserInputState == Enum.UserInputState.Cancel
   end
-  local FLOAT_FILE = "PutinhaMenu/floatpos.json"
+  local FLOAT_FILE = "NoirMenu/floatpos.json"
   local function fsfn(name)
     if name == "writefile" then return rawget(_G, "writefile") or writefile end
     if name == "readfile" then return rawget(_G, "readfile") or readfile end
@@ -329,7 +329,7 @@ do
     pcall(function()
       local wfile, isd, mkd = fsfn("writefile"), fsfn("isfolder"), fsfn("makefolder")
       if type(wfile) ~= "function" then return end
-      if mkd and isd and not isd("PutinhaMenu") then pcall(mkd, "PutinhaMenu") end
+      if mkd and isd and not isd("NoirMenu") then pcall(mkd, "NoirMenu") end
       wfile(FLOAT_FILE, game:GetService("HttpService"):JSONEncode(P.FloatPos))
     end)
   end
@@ -482,7 +482,7 @@ do
   end
 end
 do
-  local P = _G.PUTINHA
+  local P = _G.NOIR
   local RS = game:GetService("ReplicatedStorage")
   local mc = { enabled = false, hooked = false }
   P.MaxCharge = mc
@@ -514,7 +514,7 @@ do
     if not (getrawmetatable and setreadonly and getnamecallmethod) then return false end
     local interact = findInteract()
     if not interact then return false end
-    local mt = _G.PUTINHA.ncMT()
+    local mt = _G.NOIR.ncMT()
     local oldNamecall = mt.__namecall
     setreadonly(mt, false)
     local hookFunction = function(self, ...)
@@ -559,7 +559,7 @@ do
     if visible then
       if not mc.btn then
         mc.btn = P.FloatButton({
-          name = "PutinhaMaxButton",
+          name = "NoirMaxButton",
           text = "MAX",
           pos = UDim2.new(0.5, -42, 0.78, 0),
           isOn = function() return mc.enabled end,
@@ -572,10 +572,10 @@ do
       if mc.btn then mc.btn.setVisible(false) end
     end
   end
-  table.insert(_G.PUTINHA.UnloadHooks, mc.destroyButton)
+  table.insert(_G.NOIR.UnloadHooks, mc.destroyButton)
 end
 do
-  local P = _G.PUTINHA
+  local P = _G.NOIR
   local Players = game:GetService("Players")
   local RunService = game:GetService("RunService")
   local Workspace = game:GetService("Workspace")
@@ -626,7 +626,7 @@ do
     local root = character:FindFirstChild("HumanoidRootPart")
     if not head or not root then return end
     local startAttachment = Instance.new("Attachment")
-    startAttachment:SetAttribute("PutinhaESP", true)
+    startAttachment:SetAttribute("NoirESP", true)
     startAttachment.Parent = head
     local endPart = Instance.new("Part")
     endPart.Anchored = true
@@ -635,7 +635,7 @@ do
     endPart.CanQuery = false
     endPart.Transparency = 1
     endPart.Size = Vector3.new(0.1, 0.1, 0.1)
-    endPart:SetAttribute("PutinhaESP", true)
+    endPart:SetAttribute("NoirESP", true)
     endPart.Parent = Workspace
     local endAttachment = Instance.new("Attachment")
     endAttachment.Parent = endPart
@@ -648,7 +648,7 @@ do
     beam.LightEmission = 1
     beam.Transparency = NumberSequence.new(0.25)
     beam.Color = currentColor()
-    beam:SetAttribute("PutinhaESP", true)
+    beam:SetAttribute("NoirESP", true)
     beam.Parent = head
     beams[player] = { beam = beam, target = endPart, attachment = startAttachment }
   end
@@ -741,7 +741,7 @@ do
   table.insert(P.UnloadHooks, el.stop)
 end
 do
-  local P = _G.PUTINHA
+  local P = _G.NOIR
   P.UnloadHooks = P.UnloadHooks or {}
   local Players = game:GetService("Players")
   local RunService = game:GetService("RunService")
@@ -858,12 +858,12 @@ do
   local function ensureNoteGui()
     if noteGui and noteGui.Parent then return end
     noteGui = Instance.new("ScreenGui")
-    noteGui.Name = _G.PUTINHA.RandName()
+    noteGui.Name = _G.NOIR.RandName()
     noteGui.ResetOnSpawn = false
     noteGui.IgnoreGuiInset = true
     noteGui.DisplayOrder = 9998
-    _G.PUTINHA.SafeParent(noteGui)
-    pcall(function() _G.PUTINHA.TrackGui(noteGui) end)
+    _G.NOIR.SafeParent(noteGui)
+    pcall(function() _G.NOIR.TrackGui(noteGui) end)
     noteHolder = Instance.new("Frame")
     noteHolder.BackgroundTransparency = 1
     noteHolder.AnchorPoint = Vector2.new(1, 0)
@@ -955,7 +955,7 @@ do
     local adornee = char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Head")
     if not adornee then return nil end
     local gui = Instance.new("BillboardGui")
-    gui.Name = _G.PUTINHA.RandName()
+    gui.Name = _G.NOIR.RandName()
     gui.Adornee = adornee
     gui.AlwaysOnTop = true
     gui.Size = UDim2.fromOffset(70, 90)
@@ -1099,7 +1099,7 @@ local players, replicatedStorage, userInputService, tweenService, httpService, w
   v225, v226, v227, v228, v231, ballService, serve, effects, doMove, stopAllEmotes,
   effect, v235, v238, f50, v243, v255, v308, v323, v329, v336, textButton2, textButton3,
   textButton4, v395, textButton5, bodyVelocity, f96, textButton6, v418, v440, v451, v495,
-  putinhaHUBWindow, v545, v546
+  noirHUBWindow, v545, v546
 do
   players = game:GetService("Players")
   replicatedStorage = game:GetService("ReplicatedStorage")
@@ -1172,10 +1172,10 @@ do
         if v13 and type(v14) == "table" and type(v14.Body) == "string" then
           return v14.Body
         end
-        error("PutinhaMenu: no working HTTP method for " .. tostring(p6), 0)
+        error("NoirMenu: no working HTTP method for " .. tostring(p6), 0)
         return
       else
-        error("PutinhaMenu: no working HTTP method for " .. tostring(p6), 0)
+        error("NoirMenu: no working HTTP method for " .. tostring(p6), 0)
         return
       end
     end)
@@ -1186,7 +1186,7 @@ do
       f2_6 = f3_3 and f3_3.protect_gui
     end
     f4("hidegui", function(p7)
-      pcall(function() _G.PUTINHA.TrackGui(p7) end)
+      pcall(function() _G.NOIR.TrackGui(p7) end)
       if f2_6 then
         pcall(f2_6, p7)
       end
@@ -1208,18 +1208,18 @@ do
       p7.Parent = players.LocalPlayer:WaitForChild("PlayerGui")
     end)
     if #v2 > 0 then
-      warn("PutinhaMenu: this executor has no " .. table.concat(v2, ", ")
+      warn("NoirMenu: this executor has no " .. table.concat(v2, ", ")
         .. " - features that need them stay off")
     end
   end
   f1()
   local TypeName_2 = type(getgenv) == "function" and getgenv() or _G
-  local RawValue = rawget(TypeName_2, "PUTINHA_SESSION") or TypeName_2.PUTINHA_SESSION
+  local RawValue = rawget(TypeName_2, "NOIR_SESSION") or TypeName_2.NOIR_SESSION
   local TypeName_3 = type(RawValue) == "table" and RawValue.TypeName_3 or nil
   if type(RawValue) == "table" and type(RawValue.unload) == "function" then
     pcall(RawValue.unload)
   end
-  local v20 = _G.PUTINHA.ncMT()
+  local v20 = _G.NOIR.ncMT()
   local v21 = v20 and rawget(v20, "__namecall")
   local v22 = {}
   v22.TypeName_3 = TypeName_3
@@ -1296,10 +1296,10 @@ do
   end
   v22.links = {}
   v22.tags = {}
-  TypeName_2.PUTINHA_SESSION = v22
+  TypeName_2.NOIR_SESSION = v22
   local function f5()
     local LocalPlayer = players.LocalPlayer
-    local v29 = _G.PUTINHA.mkTheme(0.915)
+    local v29 = _G.NOIR.mkTheme(0.915)
     local UDim_2 = UDim.new(1, 0)
     local TweenInfo_2 = TweenInfo.new(0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
     local v30 = {
@@ -1318,7 +1318,7 @@ do
     local v32 = {}
     local v33 = {}
     local v34 = {}
-    local v35 = "PutinhaMenu"
+    local v35 = "NoirMenu"
     local function f6(p8, p9, p10)
       local Instance_2 = Instance.new(p8)
       for key, value10 in pairs(p9) do
@@ -2507,7 +2507,7 @@ do
       f7(f6_36, UDim_2)
       f8(f6_36, v29.Accent, 2)
       pcall(function()
-        local PP = _G.PUTINHA
+        local PP = _G.NOIR
         if PP and PP.bindImage and v122.Icon == PP.image then PP.bindImage(f6_36) end
       end)
       f6("TextLabel", {
@@ -2652,7 +2652,7 @@ do
         f7(avatar, UDim.new(0, 10))
         f8(avatar, v29.Accent, 1.5)
         pcall(function()
-          local PP = _G.PUTINHA
+          local PP = _G.NOIR
           if PP and PP.bindImage and v122.Icon == PP.image then PP.bindImage(avatar) end
         end)
         f6("TextLabel", {
@@ -2945,7 +2945,7 @@ do
       v30.CurrentTheme = "Noir"
       v30.MenuTransparency = 0
       for _, item in ipairs(ORDER) do
-        PRESETS[item[1]] = _G.PUTINHA.mkTheme(item[2])
+        PRESETS[item[1]] = _G.NOIR.mkTheme(item[2])
         table.insert(v30.ThemeNames, item[1])
       end
       local function near(a, b)
@@ -2990,7 +2990,7 @@ do
         for key, value in pairs(v29) do old[key] = value end
         for key, value in pairs(preset) do v29[key] = value end
         v30.CurrentTheme = name
-        pcall(function() _G.PUTINHA.setImageTheme(name) end)
+        pcall(function() _G.NOIR.setImageTheme(name) end)
         if v30.EditionLabel then
           v30.EditionLabel.Text = name .. " Edition"
         end
@@ -3136,7 +3136,7 @@ do
       return v152
     end
     local function f35(p110)
-      local P = _G.PUTINHA
+      local P = _G.NOIR
       if type(p110.floatpos) == "table" and P and P.FloatPos then
         for n, v in pairs(p110.floatpos) do
           pcall(function()
@@ -3257,7 +3257,7 @@ do
     end
     function v30.SaveData()
       local d = v30.ManualFilter(f34())
-      d.floatpos = _G.PUTINHA and _G.PUTINHA.FloatPos
+      d.floatpos = _G.NOIR and _G.NOIR.FloatPos
       return d
     end
     function v30.AutoSame(a, b)
@@ -3433,9 +3433,9 @@ do
   v174 = f5()
 end
 do
-  local PUTINHA_SESSION = (type(getgenv) == "function" and getgenv() or _G).PUTINHA_SESSION
-  if type(PUTINHA_SESSION) == "table" then
-    PUTINHA_SESSION.ui = v174
+  local NOIR_SESSION = (type(getgenv) == "function" and getgenv() or _G).NOIR_SESSION
+  if type(NOIR_SESSION) == "table" then
+    NOIR_SESSION.ui = v174
   end
   options = v174.Options
   toggles = v174.Toggles
@@ -3448,16 +3448,16 @@ do
     .. tostring(math.random(100000, 999999))
   v177 = string.char(math.random(97, 122), math.random(97, 122), math.random(97, 122))
     .. tostring(math.random(100000, 999999))
-  local PUTINHA_SESSION_2 = (type(getgenv) == "function" and getgenv() or _G).PUTINHA_SESSION
-  if type(PUTINHA_SESSION_2) == "table" and type(PUTINHA_SESSION_2.tags) == "table" then
-    table.insert(PUTINHA_SESSION_2.tags, v176)
-    table.insert(PUTINHA_SESSION_2.tags, v177)
+  local NOIR_SESSION_2 = (type(getgenv) == "function" and getgenv() or _G).NOIR_SESSION
+  if type(NOIR_SESSION_2) == "table" and type(NOIR_SESSION_2.tags) == "table" then
+    table.insert(NOIR_SESSION_2.tags, v176)
+    table.insert(NOIR_SESSION_2.tags, v177)
   end
 end
 local function f36(p114)
-  local PUTINHA_SESSION_3 = (type(getgenv) == "function" and getgenv() or _G).PUTINHA_SESSION
-  if type(PUTINHA_SESSION_3) == "table" and type(PUTINHA_SESSION_3.links) == "table" then
-    table.insert(PUTINHA_SESSION_3.links, p114)
+  local NOIR_SESSION_3 = (type(getgenv) == "function" and getgenv() or _G).NOIR_SESSION
+  if type(NOIR_SESSION_3) == "table" and type(NOIR_SESSION_3.links) == "table" then
+    table.insert(NOIR_SESSION_3.links, p114)
   end
   return p114
 end
@@ -3467,9 +3467,9 @@ local Color3_2 = Color3.fromRGB(0, 0, 255)
 local function f37()
   for index24, value31 in ipairs(workspaceService:GetChildren()) do
     if value31:IsA("Model") and value31.Name:match("^CLIENT_BALL_%d+$") then
-      local putinhaBALL = value31:FindFirstChild((_G.PUTINHA and _G.PUTINHA.BallTag or "Part"))
-      if putinhaBALL then
-        putinhaBALL:Destroy()
+      local noirBALL = value31:FindFirstChild((_G.NOIR and _G.NOIR.BallTag or "Part"))
+      if noirBALL then
+        noirBALL:Destroy()
       end
     end
   end
@@ -3490,12 +3490,12 @@ local function f39(p116)
   end
   for index26, value33 in ipairs(workspaceService:GetChildren()) do
     if value33:IsA("Model") and value33.Name:match("^CLIENT_BALL_%d+$") then
-      local putinhaBALL2 = value33:FindFirstChild((_G.PUTINHA and _G.PUTINHA.BallTag or "Part"))
-      if not putinhaBALL2 then
+      local noirBALL2 = value33:FindFirstChild((_G.NOIR and _G.NOIR.BallTag or "Part"))
+      if not noirBALL2 then
         local f38_2 = f38(value33)
         if f38_2 then
           local Part = Instance.new("Part")
-          Part.Name = (_G.PUTINHA and _G.PUTINHA.BallTag or "Part")
+          Part.Name = (_G.NOIR and _G.NOIR.BallTag or "Part")
           Part.Shape = Enum.PartType.Ball
           Part.Size = Vector3.new(2, 2, 2) * p116
           Part.CFrame = f38_2.CFrame
@@ -3507,9 +3507,9 @@ local function f39(p116)
           Part.Parent = value33
         end
       else
-        putinhaBALL2.Size = Vector3.new(2, 2, 2) * p116
-        putinhaBALL2.Color = Color
-        putinhaBALL2.Transparency = transparency
+        noirBALL2.Size = Vector3.new(2, 2, 2) * p116
+        noirBALL2.Color = Color
+        noirBALL2.Transparency = transparency
       end
     end
   end
@@ -3521,10 +3521,10 @@ do
     end
     for index27, value34 in ipairs(workspaceService:GetChildren()) do
       if value34:IsA("Model") and value34.Name:match("^CLIENT_BALL_%d+$") then
-        local putinhaBALL4 = value34:FindFirstChild((_G.PUTINHA and _G.PUTINHA.BallTag or "Part"))
+        local noirBALL4 = value34:FindFirstChild((_G.NOIR and _G.NOIR.BallTag or "Part"))
         local f38_3 = f38(value34)
-        if putinhaBALL4 and f38_3 then
-          putinhaBALL4.CFrame = f38_3.CFrame
+        if noirBALL4 and f38_3 then
+          noirBALL4.CFrame = f38_3.CFrame
         end
       end
     end
@@ -3638,7 +3638,7 @@ doMove = replicatedStorage.Packages._Index["sleitnick_knit@1.7.0"].knit.Services
 stopAllEmotes = replicatedStorage.Packages._Index["sleitnick_knit@1.7.0"].knit.Services.AnimationService.RE.StopAllEmotes
 effect = replicatedStorage.Packages._Index["sleitnick_knit@1.7.0"].knit.Services.GameService.RE.Effect
 local v232 = {
-  NameTag = "Putinha Protection",
+  NameTag = "Noir Protection",
   Title = "<font color='#FF0000'><b>Pro</b></font>",
   NotifConn = nil,
   NotifConn2 = nil,
@@ -3898,7 +3898,7 @@ _G.Protect = {
   SetTitle = function(title) v232.Title = title end,
   IsEnabled = function() return v232.Enabled end,
 }
-_G.PUTINHAMENU = {
+_G.NOIRMENU = {
   Enable = function() f49(true) end,
   Disable = function() f49(false) end,
   SetNameTag = function(nameTag2)
@@ -4176,7 +4176,7 @@ function v232.mask.entries()
     return m.cache
   end
   local list = {}
-  local S = _G.PUTINHA and _G.PUTINHA.Share
+  local S = _G.NOIR and _G.NOIR.Share
   for _, plr in ipairs(game:GetService("Players"):GetPlayers()) do
     local nm
     if plr == localPlayer2 then
@@ -4525,7 +4525,7 @@ function f55()
 end
 local connect2
 local function f57()
-  if not (_G.PUTINHA.Share and _G.PUTINHA.Share.active) then
+  if not (_G.NOIR.Share and _G.NOIR.Share.active) then
     v228.CH.unwrap()
   end
   if connect2 then
@@ -4782,7 +4782,7 @@ do
   end
   v205 = f61()
   local function f62()
-    local GetRawMetatable = _G.PUTINHA.ncMT()
+    local GetRawMetatable = _G.NOIR.ncMT()
     local namecall = GetRawMetatable.__namecall
     setreadonly(GetRawMetatable, false)
     function GetRawMetatable.__namecall(p138, ...)
@@ -4796,14 +4796,14 @@ do
               Sound = "PowerSpike",
               Effect = "SpecialChargeSpikeVFX",
             })
-            if _G.PUTINHA.Share then _G.PUTINHA.Share.send("spike", "SpecialChargeSpikeVFX") end
+            if _G.NOIR.Share then _G.NOIR.Share.send("spike", "SpecialChargeSpikeVFX") end
           elseif v223 and firesignal and localPlayer2 and localPlayer2.Character then
             firesignal(effects.OnClientEvent, {
               Character = localPlayer2.Character,
               Sound = "PowerSpike",
               Effect = "HidariSpikeVFX",
             })
-            if _G.PUTINHA.Share then _G.PUTINHA.Share.send("spike", "HidariSpikeVFX") end
+            if _G.NOIR.Share then _G.NOIR.Share.send("spike", "HidariSpikeVFX") end
           end
         end
         return namecall(p138, v250)
@@ -4855,7 +4855,7 @@ local function f64()
   if not (getrawmetatable and setreadonly and getnamecallmethod) then
     return
   else
-    local GetRawMetatable_2 = _G.PUTINHA.ncMT()
+    local GetRawMetatable_2 = _G.NOIR.ncMT()
     namecall2 = GetRawMetatable_2.__namecall
     setreadonly(GetRawMetatable_2, false)
     function GetRawMetatable_2.__namecall(p139, ...)
@@ -4903,7 +4903,7 @@ local function f67()
   if not (getrawmetatable and setreadonly and getnamecallmethod) then
     return
   else
-    local GetRawMetatable_3 = _G.PUTINHA.ncMT()
+    local GetRawMetatable_3 = _G.NOIR.ncMT()
     namecall3 = GetRawMetatable_3.__namecall
     setreadonly(GetRawMetatable_3, false)
     function GetRawMetatable_3.__namecall(p140, ...)
@@ -5161,7 +5161,7 @@ do
     if not (getrawmetatable and setreadonly and getnamecallmethod) then
       return
     else
-      local GetRawMetatable_4 = _G.PUTINHA.ncMT()
+      local GetRawMetatable_4 = _G.NOIR.ncMT()
       namecall4 = GetRawMetatable_4.__namecall
       setreadonly(GetRawMetatable_4, false)
       function GetRawMetatable_4.__namecall(p144, ...)
@@ -5200,7 +5200,7 @@ local function f70()
   if not (getrawmetatable and setreadonly and getnamecallmethod) then
     return
   end
-  v304 = _G.PUTINHA.ncMT()
+  v304 = _G.NOIR.ncMT()
   namecall5 = v304.__namecall
   setreadonly(v304, false)
   function v304.__namecall(p145, ...)
@@ -5387,7 +5387,7 @@ function v362.install()
   if not (getrawmetatable and setreadonly and getnamecallmethod) then
     return
   else
-    local GetRawMetatable_6 = _G.PUTINHA.ncMT()
+    local GetRawMetatable_6 = _G.NOIR.ncMT()
     namecall6 = GetRawMetatable_6.__namecall
     setreadonly(GetRawMetatable_6, false)
     function GetRawMetatable_6.__namecall(p159, ...)
@@ -5529,8 +5529,8 @@ do
     else
       v228.__kazanaAt = os.clock()
       v371 = v225
-      if _G.PUTINHA.Share then
-        _G.PUTINHA.Share.send("kazana", v371 and "KazanaWhite" or "KazanaBlue")
+      if _G.NOIR.Share then
+        _G.NOIR.Share.send("kazana", v371 and "KazanaWhite" or "KazanaBlue")
       end
       local Effects_2 = replicatedStorage.Assets:FindFirstChild("Effects")
       local Effects3 = Effects_2
@@ -6038,7 +6038,7 @@ do
           bodyVelocity.MaxForce = Vector3.zero
           bodyVelocity.Velocity = Vector3.zero
           bodyVelocity.P = 12500
-          bodyVelocity:SetAttribute("PutinhaOwned", true)
+          bodyVelocity:SetAttribute("NoirOwned", true)
           bodyVelocity.Parent = HumanoidRootPart21
         end
         local MoveDirection = Humanoid_5.MoveDirection
@@ -6181,7 +6181,7 @@ local function f101()
   if not (getrawmetatable and setreadonly and getnamecallmethod) then
     return
   end
-  v406 = _G.PUTINHA.ncMT()
+  v406 = _G.NOIR.ncMT()
   namecall7 = v406.__namecall
   setreadonly(v406, false)
   function v406.__namecall(p176, ...)
@@ -6424,7 +6424,7 @@ local function f105(p177)
           TeamName = v418,
         })
         if not v423 then
-          warn("[PutinhaMenu] jersey apply failed: " .. tostring(v424))
+          warn("[NoirMenu] jersey apply failed: " .. tostring(v424))
           return false
         end
         return true
@@ -6681,7 +6681,7 @@ function v451.mark(p185, p186)
         return
       else
         local TypeName_4 = type(getgenv) == "function" and getgenv() or _G
-        local TypeName_5 = type(TypeName_4.PUTINHA_SESSION) == "table" and TypeName_4.PUTINHA_SESSION
+        local TypeName_5 = type(TypeName_4.NOIR_SESSION) == "table" and TypeName_4.NOIR_SESSION
           or nil
         if not v451.real then
           local vault2 = TypeName_5 and TypeName_5.vault or nil
@@ -6868,7 +6868,7 @@ function v451.wear()
     if not v489 or not v488 then
       return
     else
-      local GetRawMetatable_7 = _G.PUTINHA.ncMT()
+      local GetRawMetatable_7 = _G.NOIR.ncMT()
       namecall8 = GetRawMetatable_7.__namecall
       setreadonly(GetRawMetatable_7, false)
       function GetRawMetatable_7.__namecall(p196, ...)
@@ -7373,7 +7373,7 @@ local function f115()
     HG.landing, HG.landingPlay = nil, nil
   end
   HG.history = nil
-  if not (_G.PUTINHA.Share and _G.PUTINHA.Share.active) then
+  if not (_G.NOIR.Share and _G.NOIR.Share.active) then
     HG.unwrap()
   end
   if HG.legacy then
@@ -7564,7 +7564,7 @@ local function f120()
   local function f125(p220)
     if not p220 then
       return true
-    elseif p220:GetAttribute("PutinhaESP") then
+    elseif p220:GetAttribute("NoirESP") then
       return true
     else
       local Character_36 = localPlayer2.Character
@@ -7707,7 +7707,7 @@ do
     queue = {}, lastNote = {}, needRescan = false, rescanAt = 0, backoff = 3,
     jerseys = true, vfx = true, settleAt = 0,
   }
-  _G.PUTINHA.Share = S
+  _G.NOIR.Share = S
   local Players = game:GetService("Players")
   local HttpService = game:GetService("HttpService")
   function S.note(msg)
@@ -7721,12 +7721,12 @@ do
       if not appendfile then return end
       if S.logN == nil then
         S.logN = 0
-        if makefolder then pcall(makefolder, "PutinhaMenu") end
-        if writefile then writefile("PutinhaMenu/friendsync.log", "") end
+        if makefolder then pcall(makefolder, "NoirMenu") end
+        if writefile then writefile("NoirMenu/friendsync.log", "") end
       end
       S.logN = S.logN + 1
       if S.logN > 800 then return end
-      appendfile("PutinhaMenu/friendsync.log", string.format("%.2f %s\n", os.clock(), msg))
+      appendfile("NoirMenu/friendsync.log", string.format("%.2f %s\n", os.clock(), msg))
     end)
   end
   function S.str(v, n)
@@ -7734,7 +7734,7 @@ do
     return nil
   end
   function S.url()
-    local url = _G.PUTINHA_SHARE_URL or S.URL or ""
+    local url = _G.NOIR_SHARE_URL or S.URL or ""
     url = (tostring(url):gsub("%s+", ""))
     url = (url:gsub("/+$", ""))
     return (url:gsub("^http", "ws"))
@@ -7766,7 +7766,7 @@ do
       jersey = v219 and jersey or nil,
       title = tostring(Players.LocalPlayer:GetAttribute("User_Title") or ""),
       name = nameOverride,
-      lvl = (_G.PUTINHA.HubLvl and _G.PUTINHA.HubLvl()) or nil,
+      lvl = (_G.NOIR.HubLvl and _G.NOIR.HubLvl()) or nil,
     }
   end
   function S.onMsg(m)
@@ -8131,27 +8131,27 @@ do
       S.uninstall()
     end
   end
-  table.insert(_G.PUTINHA.UnloadHooks, function()
+  table.insert(_G.NOIR.UnloadHooks, function()
     S.share, S.see = false, false
     S.update()
   end)
 end
-putinhaHUBWindow = v174:CreateWindow({
+noirHUBWindow = v174:CreateWindow({
   Title = "Noir Menu",
   Footer = "Volleyball Legends",
-  Icon = _G.PUTINHA.image,
+  Icon = _G.NOIR.image,
   NotifySide = "Right",
 })
-_G.PUTINHA_WINDOW = putinhaHUBWindow
+_G.NOIR_WINDOW = noirHUBWindow
 v545 = {
-  Main = putinhaHUBWindow:AddTab("Main"),
-  Character = putinhaHUBWindow:AddTab("Character"),
-  Visuals = putinhaHUBWindow:AddTab("Visuals"),
-  Changers = putinhaHUBWindow:AddTab("Changers"),
-  Misc = putinhaHUBWindow:AddTab("Misc"),
-  GameJoin = putinhaHUBWindow:AddTab("Game Join"),
-  Info = putinhaHUBWindow:AddTab("Info"),
-  ["UI Settings"] = putinhaHUBWindow:AddTab("UI Settings"),
+  Main = noirHUBWindow:AddTab("Main"),
+  Character = noirHUBWindow:AddTab("Character"),
+  Visuals = noirHUBWindow:AddTab("Visuals"),
+  Changers = noirHUBWindow:AddTab("Changers"),
+  Misc = noirHUBWindow:AddTab("Misc"),
+  GameJoin = noirHUBWindow:AddTab("Game Join"),
+  Info = noirHUBWindow:AddTab("Info"),
+  ["UI Settings"] = noirHUBWindow:AddTab("UI Settings"),
 }
 v546 = {}
 v546.LeftGroupBox = v545.Main:AddLeftGroupbox("Spike Settings")
@@ -8162,11 +8162,11 @@ v546.LeftGroupBox:AddToggle("maxcharge", {
   Tooltip = "Shows a floating MAX button that toggles max spike charge",
   Default = false,
   Callback = function(value)
-    _G.PUTINHA.MaxCharge.setButton(value, function(msg) v174:Notify(msg) end)
+    _G.NOIR.MaxCharge.setButton(value, function(msg) v174:Notify(msg) end)
   end,
 })
 do
-  local P = _G.PUTINHA
+  local P = _G.NOIR
   local M = { on = false, sel = {} }
   P.Macro = M
   local ITEMS = {
@@ -8205,7 +8205,7 @@ do
     if visible then
       if not M.btn then
         M.btn = P.FloatButton({
-          name = "PutinhaMacroButton",
+          name = "NoirMacroButton",
           text = "MACRO",
           pos = UDim2.new(0.5, 52, 0.78, 0),
           isOn = function() return M.on end,
@@ -8757,7 +8757,7 @@ v546.EspLineGroup:AddToggle("characterlines", {
   Tooltip = "Show colored lines to enemies",
   Default = false,
   Callback = function(value144)
-    local el = _G.PUTINHA.EspLine
+    local el = _G.NOIR.EspLine
     el.enabled = value144
     if value144 then
       el.start()
@@ -8772,13 +8772,13 @@ v546.EspLineGroup:AddSlider("linethickness", {
   Min = 0.05,
   Max = 1,
   Rounding = 2,
-  Callback = function(value145) _G.PUTINHA.EspLine.setThickness(value145) end,
+  Callback = function(value145) _G.NOIR.EspLine.setThickness(value145) end,
 })
 v546.EspLineGroup:AddDropdown("linecolor", {
-  Values = _G.PUTINHA.EspLine.colorNames,
+  Values = _G.NOIR.EspLine.colorNames,
   Default = "Green",
   Text = "Line Color",
-  Callback = function(value) _G.PUTINHA.EspLine.setColor(value) end,
+  Callback = function(value) _G.NOIR.EspLine.setColor(value) end,
 })
 v545.Visuals:AddRightGroupbox("Ball Prediction"):AddToggle("ballmarker", {
   Text = "Landing Marker",
@@ -8792,7 +8792,7 @@ v545.Visuals:AddRightGroupbox("Ball Prediction"):AddToggle("ballmarker", {
   end,
 })
 do
-  local P = _G.PUTINHA
+  local P = _G.NOIR
   local RunService = game:GetService("RunService")
   local Y_SCALE, DOT_SCALE = 0.333, 0.0115
   local SHAPES = { "Bolinha", "Cruz", "Cruz + Ponto", "X", "Anel", "Anel + Ponto", "Quadrado" }
@@ -9126,8 +9126,8 @@ v546.ShareGroup:AddToggle("share_send", {
   Tooltip = "Friends with the menu see your effects, card, jersey, title and animations",
   Default = false,
   Callback = function(value)
-    _G.PUTINHA.Share.share = value
-    _G.PUTINHA.Share.update()
+    _G.NOIR.Share.share = value
+    _G.NOIR.Share.update()
   end,
 })
 v546.ShareGroup:AddToggle("share_see", {
@@ -9135,14 +9135,14 @@ v546.ShareGroup:AddToggle("share_see", {
   Tooltip = "Shows the visuals shared by other menu users",
   Default = false,
   Callback = function(value)
-    _G.PUTINHA.Share.see = value
-    _G.PUTINHA.Share.update()
+    _G.NOIR.Share.see = value
+    _G.NOIR.Share.update()
   end,
 })
 v546.ShareGroup:AddButton({
   Text = "Reconnect",
   Func = function()
-    local S = _G.PUTINHA.Share
+    local S = _G.NOIR.Share
     if S.active then S.connect() end
   end,
 })
@@ -9306,10 +9306,10 @@ v546.Hub = {
   sel = { Effects = {}, Cards = {}, Balls = {}, Jerseys = {} },
   scale = 0.9, alpha = 0.04,
   stats = { lvl = "", yen = "", gems = "", event = "", xp = "", streak = "" },
-  vn = { name = "Putinha", title = "Putinha" },
+  vn = { name = "NoirMenu", title = "NoirMenu" },
   icons = {}, iconCache = {},
 }
-_G.PUTINHA.HubLvl = function()
+_G.NOIR.HubLvl = function()
   local h = v546.Hub
   if not (h and h.on and h.stats) then return nil end
   return tostring(h.stats.lvl or ""):match("%d+")
@@ -9902,7 +9902,7 @@ end
       if k2 == "ThemeImage" then themed = v else o[k2] = v end
     end
     o.Parent = parent
-    if themed then pcall(function() _G.PUTINHA.bindImage(o) end) end
+    if themed then pcall(function() _G.NOIR.bindImage(o) end) end
     return o
   end
   local function corner(o, r) return mk("UICorner", { CornerRadius = UDim.new(0, r or 8) }, o) end
@@ -9914,8 +9914,8 @@ end
   function H.status(t) if H.statusLbl then H.statusLbl.Text = t end end
   function H.build()
     if H.gui then return end
-    local P = _G.PUTINHA
-    local gui = mk("ScreenGui", { Name = "PutinhaEffects", ResetOnSpawn = false, DisplayOrder = 999, IgnoreGuiInset = true }, nil)
+    local P = _G.NOIR
+    local gui = mk("ScreenGui", { Name = "NoirEffects", ResetOnSpawn = false, DisplayOrder = 999, IgnoreGuiInset = true }, nil)
     pcall(function() gui.Parent = (gethui and gethui()) or game:GetService("CoreGui") end)
     if not gui.Parent then gui.Parent = lp:WaitForChild("PlayerGui") end
     H.gui = gui
@@ -10459,8 +10459,8 @@ end
   end
   function H.start()
     H.build()
-    pcall(function() _G.PUTINHA.SetGuiEnabled(H.gui, true) end)
-    if H.gui and not (_G.PUTINHA and _G.PUTINHA.Hidden) then H.gui.Enabled = true end
+    pcall(function() _G.NOIR.SetGuiEnabled(H.gui, true) end)
+    if H.gui and not (_G.NOIR and _G.NOIR.Hidden) then H.gui.Enabled = true end
     H.loadIcons()
     if H.misc.vname then H.setVisualName(true) end
     task.spawn(function()
@@ -10483,7 +10483,7 @@ end
   end
   local shakeOff, shakePatched = {}, {}
   local function noShakeOff()
-    for _, n in ipairs({ "PutinhaNS1", "PutinhaNS2", "PutinhaNS3" }) do pcall(function() RunService:UnbindFromRenderStep(n) end) end
+    for _, n in ipairs({ "NoirNS1", "NoirNS2", "NoirNS3" }) do pcall(function() RunService:UnbindFromRenderStep(n) end) end
     for _, c in ipairs(shakeOff) do pcall(function() c:Enable() end) end
     for _, p in ipairs(shakePatched) do pcall(function() p[1][p[2]] = p[3] end) end
     shakeOff, shakePatched = {}, {}
@@ -10493,16 +10493,16 @@ end
     noShakeOff()
     if not on then return end
     local cp = Enum.RenderPriority.Camera.Value
-    RunService:BindToRenderStep("PutinhaNS1", cp - 1, function()
+    RunService:BindToRenderStep("NoirNS1", cp - 1, function()
       local hum = lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
       if hum and hum.CameraOffset ~= Vector3.zero then hum.CameraOffset = Vector3.zero end
     end)
     local clean, pd, pr = nil, Vector3.zero, 0
-    RunService:BindToRenderStep("PutinhaNS2", cp + 1, function()
+    RunService:BindToRenderStep("NoirNS2", cp + 1, function()
       local c = workspace.CurrentCamera
       clean = c and c.CFrame
     end)
-    RunService:BindToRenderStep("PutinhaNS3", Enum.RenderPriority.Last.Value, function()
+    RunService:BindToRenderStep("NoirNS3", Enum.RenderPriority.Last.Value, function()
       local c = workspace.CurrentCamera
       if not (c and clean) then return end
       local d, dr = c.CFrame.Position - clean.Position, (c.CFrame.LookVector - clean.LookVector).Magnitude
@@ -10555,7 +10555,7 @@ end
     return same
   end
   local function isEffectForce(obj, character)
-    if not character or obj:GetAttribute("PutinhaOwned") then return false end
+    if not character or obj:GetAttribute("NoirOwned") then return false end
     if obj:IsDescendantOf(character) then return true end
     local root = character:FindFirstChild("HumanoidRootPart") or character.PrimaryPart
     if obj:IsA("Constraint") then
@@ -10641,7 +10641,7 @@ end
     H.unhookAll()
     if H.misc.vname then v235.HubOwned = false; pcall(function() v235.toggle(false) end) end
     if H.gui then
-      local P = _G.PUTINHA
+      local P = _G.NOIR
       if P and P.SetGuiEnabled then pcall(P.SetGuiEnabled, H.gui, false) else H.gui.Enabled = false end
     end
   end
@@ -10676,7 +10676,7 @@ v546.HubGroup:AddSlider("hubsize", {
   Callback = function(value) pcall(function() v546.Hub.setScale(value / 100) end) end,
 })
 do
-  local P = _G.PUTINHA
+  local P = _G.NOIR
   local Players = game:GetService("Players")
   local RS = game:GetService("ReplicatedStorage")
   local RunService = game:GetService("RunService")
@@ -10785,9 +10785,9 @@ do
       workspace.DescendantRemoving:Connect(function(v) balls[v] = nil end),
     }
     local sg = Instance.new("ScreenGui")
-    sg.Name = _G.PUTINHA.RandName()
+    sg.Name = _G.NOIR.RandName()
     sg.ResetOnSpawn = false
-    _G.PUTINHA.SafeParent(sg)
+    _G.NOIR.SafeParent(sg)
     F.gui = sg
     pcall(function() P.TrackGui(sg) end)
     local f = Instance.new("Frame")
@@ -10932,7 +10932,7 @@ do
   table.insert(P.UnloadHooks, F.stop)
 end
 do
-  local P = _G.PUTINHA
+  local P = _G.NOIR
   local UIS = game:GetService("UserInputService")
   local Stats = game:GetService("Stats")
   local H = {}
@@ -11020,7 +11020,7 @@ v546.PingGroup:AddToggle("pinghud", {
   Tooltip = "Small draggable ping counter on screen",
   Default = true,
   Callback = function(value)
-    if value then _G.PUTINHA.PingHud.show() else _G.PUTINHA.PingHud.hide() end
+    if value then _G.NOIR.PingHud.show() else _G.NOIR.PingHud.hide() end
   end,
 })
 v546.FarmGroup = v545.Misc:AddLeftGroupbox("Auto Farm")
@@ -11031,9 +11031,9 @@ v546.FarmGroup:AddToggle("autofarm", {
   Default = false,
   Callback = function(value)
     if value then
-      _G.PUTINHA.AutoFarm.start()
+      _G.NOIR.AutoFarm.start()
     else
-      _G.PUTINHA.AutoFarm.stop()
+      _G.NOIR.AutoFarm.stop()
     end
   end,
 })
@@ -11140,7 +11140,7 @@ do
     })
   end
   v546.AppearGroup = v545["UI Settings"]:AddLeftGroupbox("Appearance")
-  v546.AppearGroup:AddSlider("PutinhaTransparency", {
+  v546.AppearGroup:AddSlider("NoirTransparency", {
     Text = "Menu Transparency",
     Default = 0,
     Min = 0,
@@ -11172,7 +11172,7 @@ do
     Min = 0,
     Max = 20,
     Rounding = 0,
-    Callback = function(value180) putinhaHUBWindow:SetCornerRadius(value180) end,
+    Callback = function(value180) noirHUBWindow:SetCornerRadius(value180) end,
   })
   AddLeftGroupbox:AddDivider()
   AddLeftGroupbox:AddLabel("Menu bind"):AddKeyPicker("MenuKeybind", {
@@ -11181,7 +11181,7 @@ do
     Text = "Menu keybind",
   })
   do
-    local P = _G.PUTINHA
+    local P = _G.NOIR
     AddLeftGroupbox:AddLabel("Hide All bind"):AddKeyPicker("hideallbind", {
       Default = "End",
       NoUI = true,
@@ -11195,7 +11195,7 @@ do
   v174.ToggleKeybind = options.MenuKeybind
 end
 do
-  local P = _G.PUTINHA
+  local P = _G.NOIR
   P.UnloadHooks = P.UnloadHooks or {}
   local InfoTab = v545.Info
   local alive = true
@@ -11532,15 +11532,15 @@ do
   for _, k in ipairs({ "share_send", "share_see", "ballmarker", "fav_effects", "fav_random_effects", "fav_cards", "fav_random_cards", "effectselect", "effectselectsearch", "scoreeffect", "randomeffect", "tshanimation", "hidarianimation", "kazanabluejump", "kazanawhitejump", "share_send", "share_see", "cardselect", "cardselectsearch", "playercard", "randomcard", "ballskinselect", "ballskinselectsearch", "autoapplyball", "randomball", "jerseyselect", "jerseyselectsearch", "autoapplyjersey", "hubvisual", "hubsize", "item_arrow" }) do
     v174.AutosaveSkip[k] = true
   end
-  for _, k in ipairs({ "characterlines", "linethickness", "linecolor", "hubvisual", "hubsize", "customprotect", "customprotectname", "customprotecttitle", "abilityesp", "abilityesp_barwidth", "abilityesp_barheight", "abilityesp_namesize", "PutinhaTheme", "PutinhaTransparency", "NotificationSide", "DPIDropdown", "UICornerSlider", "KeybindMenuOpen", "MenuKeybind" }) do
+  for _, k in ipairs({ "characterlines", "linethickness", "linecolor", "hubvisual", "hubsize", "customprotect", "customprotectname", "customprotecttitle", "abilityesp", "abilityesp_barwidth", "abilityesp_barheight", "abilityesp_namesize", "NoirTheme", "NoirTransparency", "NotificationSide", "DPIDropdown", "UICornerSlider", "KeybindMenuOpen", "MenuKeybind" }) do
     v174.AutosaveOnly[k] = true
   end
-  v174:SetConfigFolder("PutinhaMenu")
+  v174:SetConfigFolder("NoirMenu")
   v174:BuildConfigSection(v545["UI Settings"])
   do
-    local P = _G.PUTINHA
+    local P = _G.NOIR
     local H = v546.Hub
-    local FILE = "PutinhaMenu/hubsave.json"
+    local FILE = "NoirMenu/hubsave.json"
     local rfile = rawget(_G, "readfile") or readfile
     local wfile = rawget(_G, "writefile") or writefile
     local isf = rawget(_G, "isfile") or isfile
@@ -11637,7 +11637,7 @@ do
       if v174.Unloaded or type(wfile) ~= "function" then return end
       local ok, enc = pcall(httpService.JSONEncode, httpService, snapshot())
       if not ok or enc == last then return end
-      if mkd and isd and not isd("PutinhaMenu") then pcall(mkd, "PutinhaMenu") end
+      if mkd and isd and not isd("NoirMenu") then pcall(mkd, "NoirMenu") end
       if pcall(wfile, FILE, enc) then last = enc end
     end
     P.HubSaveFlush = step
@@ -11664,11 +11664,11 @@ do
   v174.Booting = true
   pcall(function() v174:LoadAutosave() end)
   pcall(function() v174:LoadAutoloadConfig() end)
-  pcall(function() _G.PUTINHA.LoadFloatPos() end)
+  pcall(function() _G.NOIR.LoadFloatPos() end)
   v174.Booting = false
   pcall(function() v174:StartAutosave() end)
   do
-    local P = _G.PUTINHA
+    local P = _G.NOIR
     local env = (type(getgenv) == "function" and getgenv()) or _G
     local hooks = P.UnloadHooks
     local destroyGuis = P.DestroyAllGuis
@@ -11695,7 +11695,7 @@ do
         pcall(function() for _, c in pairs(H.hookConns or {}) do c:Disconnect() end end)
       end
       for _, hook in ipairs(hooks or {}) do pcall(hook) end
-      local session = env.PUTINHA_SESSION
+      local session = env.NOIR_SESSION
       if type(session) == "table" and type(session.unload) == "function" then
         pcall(session.unload)
       end
@@ -11704,25 +11704,25 @@ do
       if H then
         for k in pairs(H) do H[k] = nil end
       end
-      _G.PUTINHA_WINDOW = nil
-      if env.PUTINHA_SESSION == session then env.PUTINHA_SESSION = nil end
+      _G.NOIR_WINDOW = nil
+      if env.NOIR_SESSION == session then env.NOIR_SESSION = nil end
       if P.Session == mySession then
         for k in pairs(P) do P[k] = nil end
-        if _G.PUTINHA == P then _G.PUTINHA = nil end
+        if _G.NOIR == P then _G.NOIR = nil end
       end
     end
   end
   local function f132()
     local LocalPlayer_2 = players.LocalPlayer
-    local PUTINHA_WINDOW = _G.PUTINHA_WINDOW
+    local NOIR_WINDOW = _G.NOIR_WINDOW
     local ScreenGui_7 = Instance.new("ScreenGui")
-    ScreenGui_7.Name = _G.PUTINHA.RandName()
+    ScreenGui_7.Name = _G.NOIR.RandName()
     ScreenGui_7.ResetOnSpawn = false
     ScreenGui_7.IgnoreGuiInset = true
     ScreenGui_7.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
     ScreenGui_7.DisplayOrder = 9999
-    _G.PUTINHA.SafeParent(ScreenGui_7)
-    pcall(function() _G.PUTINHA.TrackGui(ScreenGui_7) end)
+    _G.NOIR.SafeParent(ScreenGui_7)
+    pcall(function() _G.NOIR.TrackGui(ScreenGui_7) end)
     local ImageButton = Instance.new("ImageButton")
     ImageButton.Size = UDim2.new(0, 55, 0, 55)
     ImageButton.Position = UDim2.new(0.01, 0, 0.5, -27.5)
@@ -11731,11 +11731,11 @@ do
     ImageButton.BorderSizePixel = 0
     ImageButton.Selectable = false
     ImageButton.ZIndex = 9999
-    ImageButton.Image = _G.PUTINHA.image
+    ImageButton.Image = _G.NOIR.image
     ImageButton.ImageTransparency = 0.1
     ImageButton.ScaleType = Enum.ScaleType.Crop
     ImageButton.Parent = ScreenGui_7
-    pcall(function() _G.PUTINHA.bindImage(ImageButton) end)
+    pcall(function() _G.NOIR.bindImage(ImageButton) end)
     local UICorner_9 = Instance.new("UICorner")
     UICorner_9.CornerRadius = UDim.new(1, 0)
     UICorner_9.Parent = ImageButton
@@ -11829,8 +11829,8 @@ do
     local v562 = true
     ImageButton.MouseButton1Click:Connect(function()
       v562 = not v562
-      if PUTINHA_WINDOW and PUTINHA_WINDOW.Instance then
-        PUTINHA_WINDOW.Instance.Visible = v562
+      if NOIR_WINDOW and NOIR_WINDOW.Instance then
+        NOIR_WINDOW.Instance.Visible = v562
       end
       ImageButton.ImageTransparency = v562 and 0.1 or 0.7
       UIStroke.Transparency = v562 and 0.3 or 0.8
@@ -11934,13 +11934,13 @@ do
         if tab and tab.Button then tab.Button.LayoutOrder = i end
       end
     end)
-    if not ok then warn("[PutinhaMenu] layout: " .. tostring(err)) end
+    if not ok then warn("[NoirMenu] layout: " .. tostring(err)) end
   end
   f132()
   v174:Notify("Noir Menu loaded successfully!")
   task.spawn(function()
     local t = toggles and toggles.pinghud
-    if t and t.Value then _G.PUTINHA.PingHud.show() end
+    if t and t.Value then _G.NOIR.PingHud.show() end
   end)
-  task.spawn(function() while task.wait(30) do local ok,s=pcall(function() return game:HttpGet("https://raw.githubusercontent.com/Tediokk/PutinhaMenu.lua/main/status.txt?t="..os.time()) end) if ok and type(s)=="string" and s:lower():match("^%s*off") then game:GetService("Players").LocalPlayer:Kick("Script em manutenção. Volte mais tarde!") break end end end)
+  task.spawn(function() while task.wait(30) do local ok,s=pcall(function() return game:HttpGet("https://raw.githubusercontent.com/Tediokk/Noir-Menu/main/status.txt?t="..os.time()) end) if ok and type(s)=="string" and s:lower():match("^%s*off") then game:GetService("Players").LocalPlayer:Kick("Script em manutenção. Volte mais tarde!") break end end end)
 end
