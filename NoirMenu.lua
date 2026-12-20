@@ -10935,6 +10935,21 @@ do
   local P = _G.NOIR
   local UIS = game:GetService("UserInputService")
   local Stats = game:GetService("Stats")
+  local Players = game:GetService("Players")
+  local function readPing()
+    local perf = Stats:FindFirstChild("PerformanceStats")
+    if perf then
+      for _, n in ipairs({ "NetworkPing", "Ping" }) do
+        local item = perf:FindFirstChild(n)
+        if item then
+          local ok, v = pcall(function() return item:GetValue() end)
+          if ok and type(v) == "number" then return v end
+        end
+      end
+    end
+    local ok, v = pcall(function() return Players.LocalPlayer:GetNetworkPing() * 1000 end)
+    if ok and type(v) == "number" then return v end
+  end
   local H = {}
   P.PingHud = H
   local gui, label, stroke, conns
@@ -10998,8 +11013,8 @@ do
     }
     task.spawn(function()
       while gui == g do
-        local ok, v = pcall(function() return Stats.Network.ServerStatsItem["Data Ping"]:GetValue() end)
-        l.Text = ok and (math.floor(v + 0.5) .. " ms") or "-- ms"
+        local v = readPing()
+        l.Text = v and (math.floor(v + 0.5) .. " ms") or "-- ms"
         task.wait(0.5)
       end
     end)
