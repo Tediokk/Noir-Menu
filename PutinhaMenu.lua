@@ -248,17 +248,22 @@ do
     if not b64 then return nil end
     local ok, res = pcall(function()
       local asset = getcustomasset or getsynasset
-      if not (writefile and asset) then return nil end
+      if not (writefile and asset) then error("executor sem writefile/getcustomasset", 0) end
       if makefolder and isfolder and not isfolder("PutinhaMenu") then
         makefolder("PutinhaMenu")
       end
       local path = "PutinhaMenu/noir_" .. string.lower(name) .. ".jpg"
       writefile(path, decode(b64))
+      if isfile and not isfile(path) then error("arquivo da imagem nao foi gravado", 0) end
       return asset(path)
     end)
     if ok and type(res) == "string" and res ~= "" then
       P.ThemeImages[name] = res
       return res
+    end
+    if not P.ImageWarned then
+      P.ImageWarned = true
+      warn("[NoirMenu] imagem nao carregou: " .. tostring(res))
     end
     return nil
   end
@@ -286,6 +291,17 @@ do
     bound = keep
   end
   P.setImageTheme("Noir")
+  if P.image == FALLBACK then
+    task.spawn(function()
+      for _ = 1, 10 do
+        task.wait(1)
+        if loadImage("Noir") then
+          P.setImageTheme("Noir")
+          return
+        end
+      end
+    end)
+  end
 end
 _G.PUTINHA.UnloadHooks = {}
 do
@@ -9943,7 +9959,7 @@ end
     local head = mk("Frame", { Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1 }, main)
     local logo = mk("ImageLabel", { Size = UDim2.fromOffset(30, 30), Position = UDim2.fromOffset(10, 7), BackgroundColor3 = RAISED, Image = P.image or "", ThemeImage = true, ScaleType = Enum.ScaleType.Crop }, head)
     corner(logo, 15); stroke(logo, 1.5)
-    lbl(head, "Putinha Effects", UDim2.fromOffset(48, 5), UDim2.new(1, -140, 0, 20), 15, TEXT, Enum.Font.GothamBlack)
+    lbl(head, "Noir Effects", UDim2.fromOffset(48, 5), UDim2.new(1, -140, 0, 20), 15, TEXT, Enum.Font.GothamBlack)
     lbl(head, "visual hub", UDim2.fromOffset(48, 25), UDim2.new(1, -140, 0, 12), 9, DIM)
     draggable(main, head)
     local function topBtn(txt, x, col, cb)
@@ -10100,7 +10116,7 @@ end
       local sb = lbl(r, subText, UDim2.fromOffset(h, h - 24), UDim2.new(1, -h - 8, 0, 16), 10, Color3.fromRGB(225, 225, 225))
       return nm, sb
     end
-    banner(50, "Putinha Effects", "efeitos, cards, bolas e jerseys visuais")
+    banner(50, "Noir Effects", "efeitos, cards, bolas e jerseys visuais")
     header("Aparencia")
     slider("Opacidade do fundo", 0, 0.7, H.alpha, function(v) H.alpha = v; main.BackgroundTransparency = v end, "%.2f")
     btn("Resetar posicao", OFF, function() main.Position = UDim2.new(1, -W - 14, 0, 14) end)
@@ -10630,10 +10646,10 @@ end
     end
   end
 end)()
-v546.HubGroup = v545.Visuals:AddLeftGroupbox("Putinha Effects")
+v546.HubGroup = v545.Visuals:AddLeftGroupbox("Noir Effects")
 v546.HubGroup:AddToggle("hubvisual", {
   Text = "Hub Visual",
-  Tooltip = "Abre o hub Putinha Effects",
+  Tooltip = "Abre o hub Noir Effects",
   Default = false,
   Callback = function(value)
     local H = v546.Hub
@@ -10641,13 +10657,13 @@ v546.HubGroup:AddToggle("hubvisual", {
     if value then
       H.start()
       for _, k in ipairs({ "Effects", "Cards", "Balls", "Jerseys" }) do H.applyKind(k) end
-      v174:Notify("Putinha Effects ligado")
+      v174:Notify("Noir Effects ligado")
     else
       for _, n in ipairs({ "scoreeffect", "randomeffect", "playercard", "randomcard", "autoapplyball", "randomball", "autoapplyjersey" }) do
         pcall(function() if toggles[n] and toggles[n].Value then toggles[n]:SetValue(false) end end)
       end
       H.stop()
-      v174:Notify("Putinha Effects desligado")
+      v174:Notify("Noir Effects desligado")
     end
   end,
 })
@@ -11455,9 +11471,8 @@ do
     getRows = funcRows, empty = "Nenhuma ativa",
   })
   do
-    local DISCORD = "https://discord.gg/Z7wsf7Yr8p"
     local bannerGroup = InfoTab:AddLeftGroupbox("Noir Menu")
-    if P.image and P.image ~= "" then
+    do
       local lbl = bannerGroup:AddLabel("")
       local li = lbl.Instance
       li.Text = ""
@@ -11473,21 +11488,9 @@ do
       img.BackgroundTransparency = 1
       img.BorderSizePixel = 0
       img.ScaleType = Enum.ScaleType.Fit
-      img.Image = P.image
+      P.bindImage(img)
       img.Parent = li
     end
-    bannerGroup:AddButton({
-      Text = "Copiar link do Discord",
-      Func = function()
-        local copy = setclipboard or toclipboard
-        if copy then
-          pcall(copy, DISCORD)
-          v174:Notify("Link do Discord copiado!")
-        else
-          v174:Notify(DISCORD)
-        end
-      end,
-    })
   end
   buildControls(InfoTab:AddLeftGroupbox("Key Binds"), "keybinds", "Key Binds", kb)
   buildControls(InfoTab:AddRightGroupbox("Functions Enabled"), "funcs", "Functions Enabled", fe)
@@ -11844,7 +11847,7 @@ do
         right = { "Movement Skills" },
       },
       Visuals = {
-        left = { "Putinha Effects", "Ability ESP" },
+        left = { "Noir Effects", "Ability ESP" },
         right = { "Ball Prediction", "ESP Line", "Protection", "Friend Sync" },
       },
       Changers = {
