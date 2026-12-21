@@ -40,13 +40,14 @@ do
     local function master(self, ...)
       local r = realNC
       if not r then return end
-      -- chamadas do próprio executor passam direto
-      if cc and cc() then return r(self, ...) end
-      -- só filtra InvokeServer, o resto segue o fluxo normal
+      -- só InvokeServer entra na cadeia de hooks; o resto segue direto
       if gnm() ~= "InvokeServer" then return r(self, ...) end
+      -- chamadas do executor não são probes do jogo: pulam a checagem,
+      -- mas continuam passando pela cadeia de hooks do menu
+      local fromExecutor = cc and cc()
       -- proteção contra probe: primeiro argumento é tabela com _isProbe
       local arg1 = (...)
-      if type(arg1) == "table" and arg1._isProbe then
+      if not fromExecutor and type(arg1) == "table" and arg1._isProbe then
         -- resposta falsa: não chega ao servidor nem passa pela cadeia de hooks
         local rep = fake.probeReply
         if type(rep) == "function" then
@@ -54,7 +55,8 @@ do
         end
         return rep
       end
-      return r(self, ...)
+      -- cadeia de hooks do menu (Max Charge, aim, etc.), que termina no realNC
+      return fake.__namecall(self, ...)
     end
     local hookFn = master
     if type(newcclosure) == "function" then
