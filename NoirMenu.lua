@@ -798,10 +798,7 @@ do
   P.AbilityEsp = ae
   local NAME_KEYS = { "Gameplay_Ability", "Ability", "AbilityName", "EquippedAbility", "CurrentAbility", "SelectedAbility",
     "Special", "SpecialName", "Style", "StyleName", "EquippedStyle", "CurrentStyle", "SelectedStyle" }
-  local CHARGE_KEYS = { "Ability_Charge", "SpecialCharge", "AbilityCharge", "AbilityMeter", "SpecialMeter",
-    "AbilityProgress", "SpecialProgress", "UltimateCharge", "UltCharge", "Meter", "Charge" }
-  local READY_KEYS = { "SpecialReady", "AbilityReady", "CanUseSpecial", "CanUseAbility",
-    "UltimateReady", "UltReady", "Ready" }
+  local CHARGE_KEYS = { "Ability_Charge", "AbilityCharge" }
   local states = {}
   local notes = {}
   local noteGui, noteHolder
@@ -811,6 +808,79 @@ do
   local everFound = false
   local function say(msg)
     if ae.notify then pcall(ae.notify, msg) end
+  end
+  -- maximo de carga por habilidade (confirmado pela barra do TAB)
+  local maxCharge = {
+    CurveSpike = 150, SteelBlock = 125, TeamSpirit = 175,
+    ZeroGravitySet = 200, RedirectionJump = 200,
+  }
+  -- so o teto e conhecido (barra cheia com essa carga); o TAB refina depois
+  local fullAt = { RollingThunder = 53 }
+  local MAX_FILE = "noir_ability_max.json"
+  local HttpService = game:GetService("HttpService")
+  pcall(function()
+    local saved = HttpService:JSONDecode(readfile(MAX_FILE))
+    for k, v in pairs(saved) do
+      if type(v) == "number" and v > 0 then maxCharge[k] = v end
+    end
+  end)
+  local samples = {}
+  local function onScreen(obj)
+    while obj do
+      if obj:IsA("GuiObject") and not obj.Visible then return false end
+      if obj:IsA("ScreenGui") then return obj.Enabled end
+      obj = obj.Parent
+    end
+    return false
+  end
+  local function learnFromTab()
+    local board = LocalPlayer:FindFirstChild("PlayerGui")
+    for _, n in ipairs({ "Interface", "Game", "Leaderboard" }) do
+      board = board and board:FindFirstChild(n)
+    end
+    if not board or not onScreen(board) then
+      samples = {}
+      return
+    end
+    local frame = board:FindFirstChild("BGFrame")
+    if not frame then return end
+    for _, teamName in ipairs({ "HomeTeam", "AwayTeam" }) do
+      local list = frame:FindFirstChild(teamName)
+      list = list and list:FindFirstChild("BGFrame")
+      list = list and list:FindFirstChild("List")
+      for _, row in ipairs(list and list:GetChildren() or {}) do
+        local user = row:FindFirstChild("Username")
+        local bg = user and user:FindFirstChild("BGBar")
+        local bar = bg and bg:FindFirstChild("Bar")
+        local player = bar and Players:FindFirstChild(user.Text)
+        if player then
+          local ability = player:GetAttribute("Gameplay_Ability")
+          local charge = player:GetAttribute("Ability_Charge")
+          local scale = bar.Size.X.Scale
+          if type(ability) == "string" and type(charge) == "number" and charge > 0 and scale > 0 then
+            -- exige valores parados (ignora tween e linha ainda nao atualizada)
+            local key = ability .. "|" .. charge .. "|" .. scale
+            local s = samples[player]
+            if not s or s.key ~= key then
+              s = { key = key, hits = 0 }
+              samples[player] = s
+            end
+            s.hits = s.hits + 1
+            if s.hits == 4 then
+              if scale >= 0.999 then
+                fullAt[ability] = math.min(fullAt[ability] or charge, charge)
+              elseif scale >= 0.02 or not maxCharge[ability] then
+                local max = math.floor(charge / scale + 0.5)
+                if maxCharge[ability] ~= max then
+                  maxCharge[ability] = max
+                  pcall(function() writefile(MAX_FILE, HttpService:JSONEncode(maxCharge)) end)
+                end
+              end
+            end
+          end
+        end
+      end
+    end
   end
   local function collect(player)
     local map = {}
@@ -857,44 +927,39 @@ do
         end
       end
     end
-    local raw, rawKey
-    for _, k in ipairs(CHARGE_KEYS) do
-      if type(map[k]) == "number" then raw, rawKey = map[k], k break end
-    end
-    if raw == nil then
-      for k, v in pairs(map) do
-        local l = k:lower()
-        if type(v) == "number" and (l:find("charge") or l:find("meter") or l:find("special")
-          or l:find("ult") or l:find("ability")) and not l:find("max") and not l:find("cooldown")
-          and not l:find("time") then
-          raw, rawKey = v, k
-          break
+    local raw
+    local char = player.Character
+    local sources = { player, char, char and char:FindFirstChildOfClass("Humanoid") }
+    for i = 1, 3 do
+      local inst = sources[i]
+      if inst then
+        for _, k in ipairs(CHARGE_KEYS) do
+          local v = inst:GetAttribute(k)
+          if v == nil then
+            local obj = inst:FindFirstChild(k)
+            if obj and obj:IsA("ValueBase") then v = obj.Value end
+          end
+          if type(v) == "number" then raw = v break end
         end
       end
+      if raw then break end
     end
-    local progress
-    if raw ~= nil then
-      local max = map["Max" .. rawKey] or map[rawKey .. "Max"]
-      if rawKey == "Ability_Charge" then
-        progress = raw / 100
-      elseif type(max) == "number" and max > 0 then
-        progress = raw / max
-      elseif raw > 1 then
-        progress = raw / 100
+    local progress, unknown
+    if raw then
+      local max = name and maxCharge[name]
+      if max then
+        progress = math.clamp(raw / max, 0, 1)
+      elseif raw <= 0 then
+        progress = 0
+      elseif name and fullAt[name] and raw >= fullAt[name] then
+        progress = 1
       else
-        progress = raw
+        unknown = true
       end
-      progress = math.clamp(progress, 0, 1)
     end
-    local ready
-    for _, k in ipairs(READY_KEYS) do
-      if type(map[k]) == "boolean" then ready = map[k] break end
-    end
-    if ready == nil and progress ~= nil then
-      ready = progress >= 0.999
-    end
-    if name or progress or ready ~= nil then everFound = true end
-    return name, progress, ready == true
+    local ready = progress ~= nil and progress >= 0.999
+    if name or raw then everFound = true end
+    return name, progress, ready, unknown
   end
   local function ensureNoteGui()
     if noteGui and noteGui.Parent then return end
@@ -1063,20 +1128,17 @@ do
     end
     st = st or createState(player, char)
     if not st then return end
-    local name, progress, ready = readInfo(player)
+    local name, progress, ready, unknown = readInfo(player)
     if name then
       st.name = name
       st.nameLabel.Text = name
     end
     if progress ~= nil then
       st.fill.Size = UDim2.new(1, 0, progress, 0)
-      st.pctLabel.Text = math.floor(progress * 100 + 0.5) .. "%"
-    elseif ready then
-      st.fill.Size = UDim2.new(1, 0, 1, 0)
-      st.pctLabel.Text = "PRONTA"
+      st.pctLabel.Text = math.floor(progress * 100) .. "%"
     else
       st.fill.Size = UDim2.new(1, 0, 0, 0)
-      st.pctLabel.Text = "--"
+      st.pctLabel.Text = unknown and "ABRA TAB" or "--"
     end
     if ready then
       st.fill.BackgroundColor3 = Color3.new(1, 1, 1)
@@ -1101,6 +1163,7 @@ do
       acc = acc + dt
       if acc < 0.1 then return end
       acc = 0
+      pcall(learnFromTab)
       for _, player in ipairs(Players:GetPlayers()) do
         pcall(updatePlayer, player)
       end
@@ -4934,7 +4997,7 @@ end
 local function f66()
   v182 = false
 end
-v255 = { enabled = false, side = "Auto", reach = "All" }
+v255 = { enabled = false, side = "Auto", reach = "All", backMargin = 0.5 }
 local function f67()
   v184 = true
   if v185 then
@@ -5045,8 +5108,10 @@ do
     if v269 or not v270 then
       return nil
     else
-      local MathMax = math.max(v271.X - 2, 1)
-      local MathMax_2 = math.max(v271.Z - 2, 1)
+      -- margem até a linha: no modo Back mira quase em cima da linha do canto
+      local edge = v255.reach == "Back" and v255.backMargin or 2
+      local MathMax = math.max(v271.X - edge, 1)
+      local MathMax_2 = math.max(v271.Z - edge, 1)
       local Map = workspaceService:FindFirstChild("Map")
       local BallCollideOnly = Map and Map:FindFirstChild("BallCollideOnly")
       local Net = BallCollideOnly and BallCollideOnly:FindFirstChild("Net")
@@ -9969,6 +10034,26 @@ end
       tween:Play()
       return tween
     end
+    -- mantém a janela dentro da tela (mesma regra do menu principal)
+    local function clampFrame(frame)
+      if not frame or not frame.Parent then return end
+      local gui = frame:FindFirstAncestorWhichIsA("ScreenGui") or H.gui
+      if not gui then return end
+      local view = gui.AbsoluteSize
+      if view.X < 1 or view.Y < 1 then return end
+      local size = frame.AbsoluteSize
+      local topLeft = frame.AbsolutePosition - gui.AbsolutePosition
+      local margin = 8
+      local nx = math.clamp(topLeft.X, margin, math.max(margin, view.X - size.X - margin))
+      local ny = math.clamp(topLeft.Y, margin, math.max(margin, view.Y - size.Y - margin))
+      if math.abs(nx - topLeft.X) > 0.5 or math.abs(ny - topLeft.Y) > 0.5 then
+        local pos = frame.Position
+        frame.Position = UDim2.new(
+          pos.X.Scale, pos.X.Offset + (nx - topLeft.X),
+          pos.Y.Scale, pos.Y.Offset + (ny - topLeft.Y)
+        )
+      end
+    end
     local function draggable(frame, handle)
       local drag, start, orig
       handle.InputBegan:Connect(function(i)
@@ -9981,6 +10066,7 @@ end
         if drag and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
           local d = i.Position - start
           frame.Position = UDim2.new(orig.X.Scale, orig.X.Offset + d.X, orig.Y.Scale, orig.Y.Offset + d.Y)
+          clampFrame(frame)
         end
       end)
     end
@@ -9991,6 +10077,16 @@ end
     grad(main, Color3.fromRGB(24, 24, 24), Color3.fromRGB(6, 6, 6), 125)
     local scale = mk("UIScale", { Scale = H.scale }, main)
     H.main, H.uiscale = main, scale
+    function H.clamp() clampFrame(main) end
+    main:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() task.defer(H.clamp) end)
+    gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() task.defer(H.clamp) end)
+    task.defer(H.clamp)
+    task.spawn(function()
+      while main.Parent do
+        pcall(H.clamp)
+        task.wait(0.2)
+      end
+    end)
     function H.popIn()
       if not H.uiscale then return end
       local target = H.uiscale.Scale
@@ -11661,6 +11757,7 @@ do
         local p = H.pendingPos
         pcall(function() H.main.Position = UDim2.new(p[1], p[2], p[3], p[4]) end)
         H.pendingPos = nil
+        if H.clamp then pcall(H.clamp) end
       end
     end
     local function snapshot()
